@@ -10,10 +10,16 @@ Ici : l'envoi des entrees du store (custom_logos) avec comparaison d'empreinte (
 l'original avant le premier remplacement, et la restauration. Demon >= 3.82 (PI_ANIM_MIN) : ANIMATIONS aussi, en <jeu>.raw565pack + <jeu>.meta (memes routes ; logo-info donne en plus "frames") ; le logo fixe du jeu est alors
 supprime (le demon dessine le logo fixe AVANT l'animation) et l'original reste dans le store (orig_b64). Un demon plus ancien ne recoit que les images fixes (animations : SD).
 Aucun etat global : l'adresse du Pi est un parametre. Jamais d'envoi vers un demon plus ancien que PI_LOGOS_MIN (il rangerait le fichier comme un GIF).
+
+safe-modify -- historique
+v2 -- 2026-12-25 -- push_store : une coupure reseau n'abandonne plus le lot (jeu reessaye, arret propre apres MAX_NET_FAILS jeux de suite), arret demande par l'utilisateur, sauvegarde intermediaire.
+v1 -- version de base.
 """
+import http.client
 import json
 import os
 import threading
+import time
 import urllib.parse
 import urllib.request
 import uuid
@@ -22,6 +28,9 @@ PI_LOGOS_MIN = 375          # premier demon Raspberry Pi qui connait kind=logo (
 PI_ANIM_MIN = 382           # premier demon qui recoit <jeu>.raw565pack / <jeu>.meta par kind=logo (3.82)
 RAW_SIZE = 128 * 32 * 2
 MAX_PACK_BYTES = 600 * RAW_SIZE
+NET_RETRY_DELAYS = (2.0, 5.0)   # pauses avant de reessayer un jeu apres une coupure (le demon se relance en ~2 s)
+MAX_NET_FAILS = 3               # jeux perdus DE SUITE (apres leurs essais) avant d'arreter le lot
+CHECKPOINT_S = 60.0             # sauvegarde intermediaire du store pendant un long envoi
 _UTF8_NAMES = {}   # ip -> le demon de ce Pi accepte les noms non ASCII (renseigne par probe() ; absent = regle ASCII stricte)
 _FORBIDDEN = set('\\/:*?"<>|')
 
@@ -219,8 +228,8 @@ def delete_anim(ip: str, system: str, stem: str) -> tuple:
         return False, "name"
     try:
         st, ans = _request(ip, "POST", "/logo-delete?" + _q(system, stem, ".raw565pack"), b"", None, 15.0)
-    except OSError as e:
-        return False, str(e)
+    except (OSError, http.client.HTTPException) as e:
+        return False, f"net: {e}"
     if st == 200 or st == 404:
         return True, "ok" if st == 200 else "absent"
     return False, _err(ans)
@@ -240,7 +249,9 @@ def _put_file(ip: str, system: str, filename: str, raw: bytes, retries: int, tim
                 last = str((files[0].get("err") if files else "") or "reponse vide")
             else:
                 last = _err(ans)
-        except (OSError, ValueError) as e:
+        except (OSError, http.client.HTTPException) as e:
+            last = f"net: {type(e).__name__}: {e}"
+        except ValueError as e:
             last = f"{type(e).__name__}: {e}"
     return False, last
 
@@ -251,8 +262,8 @@ def delete_logo(ip: str, system: str, stem: str) -> tuple:
         return False, "name"
     try:
         st, ans = _request(ip, "POST", "/logo-delete?" + _q(system, stem), b"", None, 15.0)
-    except OSError as e:
-        return False, str(e)
+    except (OSError, http.client.HTTPException) as e:
+        return False, f"net: {e}"
     if st == 200 or st == 404:
         return True, "ok" if st == 200 else "absent"
     return False, _err(ans)
@@ -316,18 +327,30 @@ def missing_on_pi(ip: str, items, workers: int = 4) -> set:
         return {k.lower() for k in ex.map(one, items) if k}
 
 
-def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None, mirror=None) -> dict:
+def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None, mirror=None, stop=None, checkpoint=None) -> dict:
     """Envoie les entrees du store (images FIXES) vers le Pi. keys : limiter a ces cles.
     Modifie les entrees (orig_b64, pi_orig_done, pi_sent) : l'appelant enregistre le store ensuite.
     Rapport : sent / unchanged / skipped_anim (animations : SD seulement) / errors [(cle, code)] / refresh (reponse de /logos-refresh ou None) / mirror_changed (cles dont le
     .raw565 fixe a ete retire du miroir `mirror` parce que le Pi n'a plus que l'animation).
-    Une entree dont l'empreinte est deja celle du Pi n'est pas renvoyee. Un seul /logos-refresh en fin de lot, meme si tout a ete ignore."""
+    Une entree dont l'empreinte est deja celle du Pi n'est pas renvoyee. Un seul /logos-refresh en fin de lot, meme si tout a ete ignore.
+    Coupure reseau : le jeu est reessaye (NET_RETRY_DELAYS) ; MAX_NET_FAILS jeux perdus de suite arretent le lot (rep["aborted"]). stop : threading.Event d'arret demande
+    (rep["stopped"]). rep["remaining"] : jeux non traites. checkpoint() : appele toutes les CHECKPOINT_S secondes (l'appelant enregistre le store)."""
     cl = _cl()
-    rep = {"sent": [], "unchanged": [], "skipped_anim": [], "skipped_name": [], "errors": [], "refresh": None, "mirror_changed": []}
+    rep = {"sent": [], "unchanged": [], "skipped_anim": [], "skipped_name": [], "errors": [], "refresh": None, "mirror_changed": [],
+           "aborted": False, "stopped": False, "remaining": 0}
+    stop = stop or threading.Event()
+    net_fails, last_save = 0, time.monotonic()
     wanted = {k.lower() for k in keys} if keys is not None else None
     todo = [it for it in store.get("items", []) if wanted is None or it.get("key", "").lower() in wanted]
     anim_ok = anim_supported(probe(ip)) if todo else False      # un seul GET /load : ce demon recoit-il les animations ?
     for n, it in enumerate(todo, 1):
+        if stop.is_set() or rep["aborted"]:
+            rep["stopped"] = not rep["aborted"]
+            rep["remaining"] = len(todo) - n + 1
+            break
+        if checkpoint and time.monotonic() - last_save >= CHECKPOINT_S:
+            checkpoint()
+            last_save = time.monotonic()
         key = it.get("key", "")
         if progress_cb:
             progress_cb(n, len(todo), key)
@@ -359,46 +382,58 @@ def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None, mir
             rep["errors"].append((key, "item"))
             log(f"   ✖ {key} : {e}")
             continue
-        info = logo_info(ip, system, stem)                   # logo FIXE actuel du Pi
-        ainfo = anim_info(ip, system, stem) if anim_ok else None   # animation actuelle (demon >= 3.82 seulement)
-        has_static = bool(info and info.get("exists"))
-        has_anim = bool(ainfo and ainfo.get("exists"))
-        if anim:
-            same = has_anim and not has_static and ainfo.get("fnv") == fnv32(pack)
-        else:
-            same = has_static and not has_anim and info.get("fnv") == fnv32(raw)
-        if same:
-            rep["unchanged"].append(key)
-            it["pi_sent"] = True
-            if anim and _drop_mirror_static(mirror, key):
-                rep["mirror_changed"].append(key)
-            continue
-        if not it.get("orig_b64") and not it.get("pi_orig_done") and has_static:
-            # premier envoi : garder le visuel que le Pi affiche AVANT de l'ecraser, pour pouvoir le rendre (« Retirer la perso »)
-            old = get_logo(ip, system, stem)
-            if old:
-                try:
-                    it["orig_b64"] = cl.image_to_png_b64(cl.raw565_to_image(old))
-                except (ValueError, OSError):
-                    pass
-        it["pi_orig_done"] = True
-        if anim:
-            ok, detail = put_anim(ip, system, stem, pack, meta)
-            if ok and has_static:
-                ok, detail = delete_logo(ip, system, stem)   # le demon dessine le logo fixe AVANT l'animation : il faut le retirer (l'original est dans le store)
-        else:
-            ok, detail = put_logo(ip, system, stem, raw)
-            if ok and has_anim:
-                ok, detail = delete_anim(ip, system, stem)   # l'ancienne animation masquerait le nouveau logo fixe
+        has_static = has_anim = False                        # ce que le Pi avait AVANT le 1er essai (garde d'un essai a l'autre)
+        seen = False
+        for delay in NET_RETRY_DELAYS + (None,):
+            try:
+                if not seen:
+                    info = logo_info(ip, system, stem)                   # logo FIXE actuel du Pi
+                    ainfo = anim_info(ip, system, stem) if anim_ok else None   # animation actuelle (demon >= 3.82 seulement)
+                    has_static = bool(info and info.get("exists"))
+                    has_anim = bool(ainfo and ainfo.get("exists"))
+                    if anim:
+                        same = has_anim and not has_static and ainfo.get("fnv") == fnv32(pack)
+                    else:
+                        same = has_static and not has_anim and info.get("fnv") == fnv32(raw)
+                    if same:
+                        ok, detail = True, "same"
+                        break
+                    if not it.get("orig_b64") and not it.get("pi_orig_done") and has_static:
+                        # premier envoi : garder le visuel que le Pi affiche AVANT de l'ecraser, pour pouvoir le rendre (« Retirer la perso »)
+                        old = get_logo(ip, system, stem)
+                        if old:
+                            try:
+                                it["orig_b64"] = cl.image_to_png_b64(cl.raw565_to_image(old))
+                            except (ValueError, OSError):
+                                pass
+                    seen = True
+                it["pi_orig_done"] = True
+                if anim:
+                    ok, detail = put_anim(ip, system, stem, pack, meta)
+                    if ok and has_static:
+                        ok, detail = delete_logo(ip, system, stem)   # le demon dessine le logo fixe AVANT l'animation : il faut le retirer (l'original est dans le store)
+                else:
+                    ok, detail = put_logo(ip, system, stem, raw)
+                    if ok and has_anim:
+                        ok, detail = delete_anim(ip, system, stem)   # l'ancienne animation masquerait le nouveau logo fixe
+            except (OSError, http.client.HTTPException) as e:
+                ok, detail = False, f"net: {type(e).__name__}: {e}"
+            if ok or not detail.startswith("net: ") or delay is None or stop.wait(delay):
+                break
+            log(f"   … {key} : {detail} (nouvel essai)")
         if ok:
-            rep["sent"].append(key)
+            net_fails = 0
+            rep["unchanged" if detail == "same" else "sent"].append(key)
             it["pi_sent"] = True
             if anim and _drop_mirror_static(mirror, key):
                 rep["mirror_changed"].append(key)
-            log(f"   ✔ {key}")
+            if detail != "same":
+                log(f"   ✔ {key}")
         else:
             rep["errors"].append((key, detail))
             log(f"   ✖ {key} : {detail}")
+            net_fails = net_fails + 1 if detail.startswith("net: ") else 0
+            rep["aborted"] = net_fails >= MAX_NET_FAILS and not stop.is_set()
     games = [cl.split_key(k) for k in rep["sent"] + rep["unchanged"]]
     rep["refresh"] = refresh(ip, games) if (games or rep["sent"]) else None
     return rep

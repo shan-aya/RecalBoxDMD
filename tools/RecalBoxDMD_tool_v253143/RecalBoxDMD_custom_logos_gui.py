@@ -10,6 +10,7 @@ Trois pieces :
 Construite par RetroBoxLEDGui._build_custom_tab() ; la langue suit gui.lang_var, les couleurs gui._theme_colors().
 
 safe-modify -- historique
+v8 -- 2026-12-25 -- Envoi au Pi : le bandeau n'envoie que les logos signales du systeme affiche, progression en pourcentage, bouton d'arret, sauvegarde pendant et apres l'envoi.
 v7 -- 2026-12-25 -- Cible Raspberry Pi : un remplacement que le Pi n'a pas est signale (etat « pas sur le Pi », bandeau + bouton d'envoi).
 v6 -- 2026-12-25 -- Le remplacant choisi (case « Remplacant », bouton « Valider ») n'est plus efface quand la liste se rafraichit toute seule.
 v5 -- 2026-12-16 -- BatchReviewWindow : recherche limitee au systeme vise (filtre explicite, nom du systeme affiche).
@@ -75,6 +76,7 @@ T = {
         "pi_bg": "Lecture du Pi en arrière-plan : {done} / {total}", "loading_row": "⏳ Chargement de la liste…", "loading_row_pct": "⏳ Chargement… {done} / {total} systèmes ({pct} %) — les premiers s'affichent déjà", "loading_pct": "Chargement… {done}/{total} systèmes ({pct} %) · {games} jeux", "pi_done": "Pi {ip} : {s} envoyé(s), {u} déjà à jour, {a} animation(s) ignorée(s), {e} erreur(s).", "pi_names": "{n} jeu(x) non envoyé(s) : leur nom contient un caractère que le Pi ne sait pas enregistrer (espace insécable, accent…) — à écrire par la carte SD du Pi.", "cards_pi_skip": "\n\n{n} autre(s) jeu(x) seront ignorés : leur nom ne peut pas être enregistré sur le Pi (caractère non ASCII, ex. espace insécable).",
         "pi_cache_ko": " ⚠ Le Pi n'a pas pu compléter son index (games_cache.bin) : un logo ajouté à un jeu sans logo peut rester invisible tant que le Mode 6 n'a pas été relancé sur sa carte.",
         "pi_errors": "Erreurs d'envoi : {list}",
+        "pi_progress": "Envoi au Pi {ip} : {n} / {total} ({pct} %), {system}", "pi_stop": "Arrêter l'envoi", "pi_stopping": "Arrêt après le logo en cours…", "pi_stopped": "Envoi arrêté : {n} logo(s) non traité(s).", "pi_aborted": "⚠ Envoi interrompu, le Pi ne répond plus. {n} logo(s) non traité(s).", "pi_rerun": "Relancez l'envoi : les logos déjà sur le Pi ne sont pas renvoyés.", "pi_running": "Un envoi au Pi est déjà en cours.",
         "cur_pi": "Existant (sur le Raspberry Pi)", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Lecture du Pi {ip} : {done}/{total}…", "pi_pushing": "Envoi au Pi {ip}…",
         "pi_read_done": "Pi {ip} lu : {n} logo(s), {d} copié(s).", "pi_read_ko": "⚠ Pi {ip} : lecture incomplète ({e} erreur(s)) — l'état des logos peut être faux. « Actualiser » pour réessayer.",
         "pi_need_roms": "Indiquez le dossier ROMs (gamelist.xml) : le Pi ne fournit pas la liste des jeux, seulement leurs logos.",
@@ -125,6 +127,7 @@ T = {
         "pi_bg": "Reading the Pi in the background: {done} / {total}", "loading_row": "⏳ Loading the list…", "loading_row_pct": "⏳ Loading… {done} / {total} systems ({pct} %) — the first ones are already shown", "loading_pct": "Loading… {done}/{total} systems ({pct} %) · {games} games", "pi_done": "Pi {ip}: {s} sent, {u} already up to date, {a} animation(s) skipped, {e} error(s).", "pi_names": "{n} game(s) not sent: their name contains a character the Pi cannot store (non-breaking space, accent…) — write them through the Pi's SD card.", "cards_pi_skip": "\n\n{n} other game(s) will be skipped: their name cannot be stored on the Pi (non-ASCII character, e.g. non-breaking space).",
         "pi_cache_ko": " ⚠ The Pi could not complete its index (games_cache.bin): a logo added to a game that had none may stay invisible until Mode 6 is run again on its card.",
         "pi_errors": "Send errors: {list}",
+        "pi_progress": "Sending to the Pi {ip}: {n} / {total} ({pct} %), {system}", "pi_stop": "Stop sending", "pi_stopping": "Stopping after the current logo…", "pi_stopped": "Sending stopped: {n} logo(s) not processed.", "pi_aborted": "⚠ Sending interrupted, the Pi no longer answers. {n} logo(s) not processed.", "pi_rerun": "Start sending again: logos already on the Pi are not sent again.", "pi_running": "A send to the Pi is already running.",
         "cur_pi": "Existing (on the Raspberry Pi)", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Reading the Pi {ip}: {done}/{total}…", "pi_pushing": "Sending to the Pi {ip}…",
         "pi_read_done": "Pi {ip} read: {n} logo(s), {d} copied.", "pi_read_ko": "⚠ Pi {ip}: incomplete read ({e} error(s)) — logo states may be wrong. Click “Refresh” to retry.",
         "pi_need_roms": "Set the ROMs folder (gamelist.xml): the Pi does not provide the game list, only their logos.",
@@ -175,6 +178,7 @@ T = {
         "pi_bg": "Leyendo la Pi en segundo plano: {done} / {total}", "loading_row": "⏳ Cargando la lista…", "loading_row_pct": "⏳ Cargando… {done} / {total} sistemas ({pct} %) — los primeros ya se muestran", "loading_pct": "Cargando… {done}/{total} sistemas ({pct} %) · {games} juegos", "pi_done": "Pi {ip}: {s} enviado(s), {u} ya al día, {a} animación(es) omitida(s), {e} error(es).", "pi_names": "{n} juego(s) no enviado(s): su nombre contiene un carácter que la Pi no puede guardar (espacio de no separación, acento…) — escríbalos con la tarjeta SD de la Pi.", "cards_pi_skip": "\n\n{n} juego(s) más se omitirán: su nombre no se puede guardar en la Pi (carácter no ASCII, p. ej. espacio de no separación).",
         "pi_cache_ko": " ⚠ La Pi no pudo completar su índice (games_cache.bin): un logo añadido a un juego sin logo puede seguir invisible hasta que se vuelva a ejecutar el Modo 6 en su tarjeta.",
         "pi_errors": "Errores de envío: {list}",
+        "pi_progress": "Enviando a la Pi {ip}: {n} / {total} ({pct} %), {system}", "pi_stop": "Detener el envío", "pi_stopping": "Se detendrá tras el logo en curso…", "pi_stopped": "Envío detenido: {n} logo(s) sin procesar.", "pi_aborted": "⚠ Envío interrumpido, la Pi ya no responde. {n} logo(s) sin procesar.", "pi_rerun": "Vuelva a iniciar el envío: los logos que ya están en la Pi no se reenvían.", "pi_running": "Ya hay un envío a la Pi en curso.",
         "cur_pi": "Existente (en la Raspberry Pi)", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Leyendo la Pi {ip}: {done}/{total}…", "pi_pushing": "Enviando a la Pi {ip}…",
         "pi_read_done": "Pi {ip} leída: {n} logo(s), {d} copiado(s).", "pi_read_ko": "⚠ Pi {ip}: lectura incompleta ({e} error(es)) — el estado de los logos puede ser incorrecto. « Actualizar » para reintentar.",
         "pi_need_roms": "Indique la carpeta de ROMs (gamelist.xml): la Pi no da la lista de juegos, solo sus logos.",
@@ -383,6 +387,8 @@ class CustomLogosTab(_Base):
         self._auto_pending = False   # True : `pending` est le logo de la Recalbox propose d'office (pas un choix de l'utilisateur) : un rafraichissement peut le recalculer
         self._pi_off = set()         # personnalisations que le Pi n'a pas (cles en minuscules), d'apres le Pi lui-meme : voir _pi_check
         self._pi_busy = 0            # envois au Pi en cours : le controle attend leur fin
+        self._pi_stop = None         # threading.Event de l'envoi groupe en cours (None : aucun)
+        self._save_lock = threading.Lock()   # store enregistre aussi pendant un long envoi (thread de fond)
         self._pi_check_token = 0
         self._rw = None              # fenetre « Choisir le remplacant » ouverte
         self._photos = {}
@@ -593,6 +599,7 @@ class CustomLogosTab(_Base):
                 self.tools_menu.add_command(label=self._tool_label(it[0]), command=it[1])
         self.status_lbl = tk.Label(foot, text="", bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=800)
         self.status_lbl.pack(side="left", padx=10, fill="x", expand=True)
+        self.stop_pi_btn = self._button(foot, "pi_stop", self._on_stop_pi, padx=6, pady=0, bd=1)     # visible seulement pendant un envoi groupe
         self.source_lbl.pack(in_=foot, side="right")
         self._update_buttons()
         p.bind("<Map>", lambda e: self.apply_theme() if e.widget is p else None)
@@ -1334,7 +1341,7 @@ class CustomLogosTab(_Base):
         off = sum(1 for r in self.rows if self._is_pi_off(r))
         if off:                      # prioritaire sur la comparaison avec la Recalbox : un seul bandeau a la fois (hauteur utile de l'onglet)
             self.avail_lbl.config(text=self.t("pi_off_bar", n=off))
-            self.avail_btn.config(text=self.t("pi_off_btn"), command=self._on_send_pi)
+            self.avail_btn.config(text=self.t("pi_off_btn"), command=self._on_send_missing)
             if not self.avail_bar.winfo_ismapped():
                 self.avail_bar.pack(fill="x", padx=10, pady=(2, 0), before=self._body)
         elif n and self.sd_root and self.rows:
@@ -1911,9 +1918,11 @@ class CustomLogosTab(_Base):
         except Exception:   # noqa: BLE001
             pass
 
-    def _save_stores(self):
-        cl.save_store(cl.store_path(self.sd_root), self.store)
-        cl.save_store(cl.mirror_path(), self.store)
+    def _save_stores(self, store=None, root=None):
+        store, root = self.store if store is None else store, root or self.sd_root
+        with self._save_lock:
+            cl.save_store(cl.store_path(root), store)
+            cl.save_store(cl.mirror_path(), store)
 
     def _twins(self, r):
         """Autres ROM du MEME systeme et du MEME nom que `r` (versions, .chd / .cue...) : chacune a son logo, et c'est celui du ROM LANCE que le DMD affiche."""
@@ -2228,9 +2237,53 @@ class CustomLogosTab(_Base):
             return self.t("pi_not_pi", ip=ip)
         return self.t("pi_too_old", ip=ip, v=(info or {}).get("version") or "?")
 
-    def _on_send_pi(self):
+    def _on_send_missing(self):
+        """Bouton du bandeau « pas sur le Pi » : seulement les logos signales du systeme affiche (vue « Tous les systemes » : toute la liste)."""
+        self._on_send_pi(None if self.system == ALL else [r["key"] for r in self.rows if self._is_pi_off(r)])
+
+    def _on_stop_pi(self):
+        if self._pi_stop is not None:
+            self._pi_stop.set()
+            self.status_lbl.config(text=self.t("pi_stopping"))
+
+    def _start_push(self, ip, keys):
+        """Envoi groupe en fond, avec progression et bouton d'arret. Le store et le miroir sont ceux du DEBUT de l'envoi, meme si la cible change entre-temps."""
+        store, root, stop, last = self.store, self.sd_root, threading.Event(), [0.0]
+        self._pi_stop = stop
+        self._pi_busy += 1
+        self.stop_pi_btn.pack(side="left", padx=(0, 8), before=self.status_lbl)
+
+        def show(n, total, key):
+            if self._pi_stop is stop and not stop.is_set():
+                self.status_lbl.config(text=self.t("pi_progress", ip=ip, n=n, total=total, pct=int(100 * (n - 1) / max(total, 1)), system=key.split("/")[0]))
+
+        def progress(n, total, key):          # thread de fond : au plus 4 affichages par seconde
+            if time.monotonic() - last[0] >= 0.25:
+                last[0] = time.monotonic()
+                self.parent.after(0, show, n, total, key)
+
+        def checkpoint():                     # thread de fond : copie des entrees, le thread d'interface peut modifier la liste pendant l'ecriture
+            try:
+                self._save_stores(dict(store, items=[dict(it) for it in list(store["items"])]), root)
+            except Exception as e:   # noqa: BLE001
+                self._log(self.t("err", err=e))
+
+        def done(rep, err):
+            self._pi_stop = None
+            self._pi_busy -= 1
+            self.stop_pi_btn.pack_forget()
+            try:
+                self._save_stores(store, root)   # meme apres une erreur : garde les originaux deja lus sur le Pi
+            except Exception as e:   # noqa: BLE001
+                self._log(self.t("err", err=e))
+            self._pi_pushed(ip, rep, err)
+        self.bg_run(self.parent, lambda: pil.push_store(ip, store, keys=keys, log=self._log, progress_cb=progress, mirror=root, stop=stop, checkpoint=checkpoint), done)
+
+    def _on_send_pi(self, keys=None):
         if not self.store_ok:
             return
+        if self._pi_stop is not None:
+            return messagebox.showinfo(self.t("pi_title"), self.t("pi_running"), parent=self.parent)
         if not self.store["items"]:
             return messagebox.showinfo(self.t("pi_title"), self.t("pi_nothing"), parent=self.parent)
         self.send_pi_btn.config(state="disabled")
@@ -2247,8 +2300,10 @@ class CustomLogosTab(_Base):
                 self.status_lbl.config(text="")
                 return messagebox.showwarning(self.t("pi_title"), self._pi_problem(ip, info, why), parent=self.parent)
             can_anim = pil.anim_supported(info)       # demon >= 3.82 : les animations partent aussi (pack + delais)
-            items = [it for it in self.store["items"] if can_anim or not cl.is_anim(it)]
-            anims = len(self.store["items"]) - len(items)
+            wanted = None if keys is None else {k.lower() for k in keys}
+            chosen = [it for it in self.store["items"] if wanted is None or it.get("key", "").lower() in wanted]
+            items = [it for it in chosen if can_anim or not cl.is_anim(it)]
+            anims = len(chosen) - len(items)
             if not items:
                 self.send_pi_btn.config(state="normal")
                 self.status_lbl.config(text="")
@@ -2258,9 +2313,10 @@ class CustomLogosTab(_Base):
                 self.send_pi_btn.config(state="normal")
                 self.status_lbl.config(text="")
                 return
+            if self._pi_stop is not None:        # deux clics pendant la recherche du Pi
+                return
             self.status_lbl.config(text=self.t("loading"))
-            mirror = self.sd_root
-            self.bg_run(self.parent, lambda: pil.push_store(ip, self.store, log=self._log, mirror=mirror), lambda r, e: self._pi_pushed(ip, r, e))
+            self._start_push(ip, keys)
         self.bg_run(self.parent, self._find_pi, found)
 
     def _pi_after_write(self, keys=None):
@@ -2292,16 +2348,20 @@ class CustomLogosTab(_Base):
         if rep.get("skipped_name"):          # noms que le Pi ne sait pas enregistrer : information, pas une erreur (pas de fenetre d'avertissement)
             msg += " " + self.t("pi_names", n=len(rep["skipped_name"]))
             self._log("Noms non enregistrables par le Pi : " + ", ".join(rep["skipped_name"][:15]) + (" ..." if len(rep["skipped_name"]) > 15 else ""))
+        cut = ""
+        if rep.get("aborted") or rep.get("stopped"):
+            cut = self.t("pi_aborted" if rep["aborted"] else "pi_stopped", n=rep["remaining"]) + " " + self.t("pi_rerun")
+            msg += " " + cut
         self.status_lbl.config(text=msg)
         self._log(msg)
         detail = ""
         if rep["errors"]:
             detail += "\n\n" + self.t("pi_errors", list=", ".join(f"{k} ({c})" for k, c in rep["errors"][:10]))
             self._log(detail.strip())
-        if (rep["sent"] or rep["unchanged"]) and not (rep["refresh"] and rep["refresh"].get("cache") == "ok"):
+        if (rep["sent"] or rep["unchanged"]) and not rep.get("aborted") and not (rep["refresh"] and rep["refresh"].get("cache") == "ok"):
             detail += "\n\n" + self.t("pi_cache_ko").strip()
-        if detail or not quiet:
-            (messagebox.showwarning if detail else messagebox.showinfo)(self.t("pi_title"), msg + detail, parent=self.parent)
+        if detail or cut or not quiet:
+            (messagebox.showwarning if detail or rep.get("aborted") else messagebox.showinfo)(self.t("pi_title"), msg + detail, parent=self.parent)
         if not quiet:
             self._load_system(self.system, note=False)
         elif rep.get("mirror_changed"):
