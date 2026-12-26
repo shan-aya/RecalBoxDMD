@@ -265,6 +265,7 @@ function loadConfig(){const draft=loadDraft();fetchLoadRetry().then(d=>{
   document.getElementById('wifi_enabled').checked=g('wifi_enabled',d.wifi_enabled==='1');
   savedSsid=g('wifi_ssid',d.wifi_ssid||''); // scanWiFi() se charge de le (re)selectionner, meme si absent du scan (fallback deja en place)
   document.getElementById('wifi_password').value=g('wifi_password',d.wifi_password||'');
+  if(d.wifi_password_set==='1')document.getElementById('wifi_password').placeholder='••••••••';
   document.getElementById('wifi_static_enabled').checked=g('wifi_static_enabled',d.wifi_static_enabled==='1');
   document.getElementById('wifi_static_ip').value=g('wifi_static_ip',d.wifi_static_ip||'');
   document.getElementById('wifi_gateway').value=g('wifi_gateway',d.wifi_gateway||'');

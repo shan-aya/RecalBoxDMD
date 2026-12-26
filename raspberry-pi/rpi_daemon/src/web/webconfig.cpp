@@ -261,6 +261,26 @@ WebReply WebConfig::asset(const std::string &file, const char *type, const char 
   return r;
 }
 
+// Reseau Wi-Fi courant : celui de config.ini ; s'il n'y en a pas (carte preparee par le toolkit : le Wi-Fi est dans NetworkManager), le reseau ACTUEL du Pi.
+// Le mot de passe ne sort JAMAIS par la page web (/load) : il sert seulement a le conserver quand un enregistrement arrive avec le champ vide et le meme reseau.
+static std::pair<std::string, std::string> currentWifi(std::string ssid, std::string pass) {
+  if (ssid.empty()) {
+    const std::string act = runArgs({"nmcli", "-t", "-f", "NAME,TYPE,DEVICE", "connection", "show", "--active"}, 5000);
+    std::istringstream in(act);
+    std::string line;
+    while (std::getline(in, line)) {
+      const size_t a = line.find(":802-11-wireless:");
+      if (a == std::string::npos) continue;
+      const std::string name = line.substr(0, a);
+      if (name == "recalboxdmd-ap") continue;
+      ssid = trim(runArgs({"nmcli", "-g", "802-11-wireless.ssid", "connection", "show", name}, 5000));
+      pass = trim(runArgs({"nmcli", "-s", "-g", "802-11-wireless-security.psk", "connection", "show", name}, 5000));
+      break;
+    }
+  }
+  return {ssid, pass};
+}
+
 // ------------------------------------------------------------------------------------------------------------------------ /load
 // meme reponse que handleWebConfigLoad() : toutes les valeurs sous forme de chaines ; elles viennent de config.ini (valeurs par defaut du
 // firmware) et de l'etat du moteur (decor).
@@ -340,24 +360,11 @@ WebReply WebConfig::load() {
   const uint64_t first = udp_.firstPacketMs();
   add("rb_age", std::to_string(first ? (unsigned long)((nowMs() - first) / 1000UL) : 0UL));
   add("wifi_enabled", fb("wifi_enabled", true));
-  {  // config.ini sans reseau (carte preparee par le toolkit : le Wi-Fi est dans NetworkManager) : on montre le reseau ACTUEL du Pi
-    std::string ssid = s("wifi_ssid"), pass = s("wifi_password");
-    if (ssid.empty()) {
-      const std::string act = runArgs({"nmcli", "-t", "-f", "NAME,TYPE,DEVICE", "connection", "show", "--active"}, 5000);
-      std::istringstream in(act);
-      std::string line;
-      while (std::getline(in, line)) {
-        const size_t a = line.find(":802-11-wireless:");
-        if (a == std::string::npos) continue;
-        std::string name = line.substr(0, a);
-        if (name == "recalboxdmd-ap") continue;
-        ssid = trim(runArgs({"nmcli", "-g", "802-11-wireless.ssid", "connection", "show", name}, 5000));
-        pass = trim(runArgs({"nmcli", "-s", "-g", "802-11-wireless-security.psk", "connection", "show", name}, 5000));
-        break;
-      }
-    }
-    add("wifi_ssid", ssid);
-    add("wifi_password", pass);
+  {
+    const auto wifi = currentWifi(s("wifi_ssid"), s("wifi_password"));
+    add("wifi_ssid", wifi.first);
+    add("wifi_password", "");                                  // jamais en clair : GET /load est lisible par tout le reseau
+    add("wifi_password_set", wifi.second.empty() ? "0" : "1");
   }
   add("playlist_last", s("playlist_last"));
   {  // une IP statique incomplete (IP, passerelle ou masque vide) n'est jamais « activee » (le firmware la desactive aussi a l'enregistrement)
@@ -493,7 +500,14 @@ WebReply WebConfig::load() {
 // (CLOCK_*, WIDGET_*, BTN_*, TZ en majuscules) : la meme carte reste utilisable sur l'ESP32.
 WebReply WebConfig::save(const WebRequest &r) {
   auto has = [&](const char *k) { return r.has(k); };
-  auto arg = [&](const char *k) { return r.arg(k); };
+  // mot de passe Wi-Fi recu VIDE pour le reseau deja en place : « inchange » (la page ne le connait plus) ; autre reseau : reseau sans mot de passe
+  bool keepPass = false;
+  std::string keptPass;
+  if (r.has("wifi_password") && r.arg("wifi_password").empty() && r.has("wifi_ssid") && !r.arg("wifi_ssid").empty()) {
+    const auto wifi = currentWifi(cfg_.get("wifi_ssid"), cfg_.get("wifi_password"));
+    if (r.arg("wifi_ssid") == wifi.first) { keepPass = true; keptPass = wifi.second; }
+  }
+  auto arg = [&](const char *k) { return keepPass && std::string(k) == "wifi_password" ? keptPass : std::string(r.arg(k)); };
   auto toInt = [](const std::string &s) { return std::atoi(s.c_str()); };
   WebReply bad;
   bad.status = 409;
@@ -1165,8 +1179,10 @@ void WebConfig::registerRoutes() {
     WebReply out;
     if (!wifi_) { out.status = 501; out.body = "ERR: gestionnaire Wi-Fi indisponible"; return out; }
     if (!r.has("wifi_ssid")) { out.status = 400; out.body = "ERR: missing SSID"; return out; }
-    const std::string ssid = trim(r.arg("wifi_ssid")), pass = trim(r.arg("wifi_password")), ip = trim(r.arg("wifi_static_ip"));
+    const std::string ssid = trim(r.arg("wifi_ssid")), ip = trim(r.arg("wifi_static_ip"));
+    std::string pass = trim(r.arg("wifi_password"));
     if (ssid.empty()) { out.status = 400; out.body = "ERR: missing SSID"; return out; }
+    if (pass.empty() && ssid == cfg_.get("wifi_ssid")) pass = cfg_.get("wifi_password");   // champ vide, meme reseau : inchange
     // meme jeu de cles que handleWebConfigSaveAP ; first_boot n'est PAS touche (il ne passe a 0 que dans /save, voir DECISIONS.md)
     cfg_.writeKeys(fs_, {{"wifi_enabled", "1"}, {"wifi_ssid", ssid}, {"wifi_password", pass}, {"wifi_static_enabled", ip.empty() ? "0" : "1"}, {"wifi_static_ip", ip}});
     logf("WEB", "AP save : reseau « %s »%s", ssid.c_str(), ip.empty() ? "" : " (IP fixe)");
