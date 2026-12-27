@@ -721,7 +721,7 @@ Página web **Widgets** (`/config/widgets`). Cada uno está **desactivado**, **e
 
 Mientras un juego se ejecuta de verdad (nunca en reposo / playlist), el panel alterna el marquee con hasta **cuatro** pantallas — a pantalla completa, sin bloqueo y **autolimitadas**: cada una vuelve al marquee con un temporizador que vive **íntegramente en el DMD**, para que un script lento o fallido nunca lo bloquee.
 
-- 🏆 **Hi-Score (MAME / FBNeo)** — decodifica el archivo de puntuaciones del propio emulador (`.hi`) mediante un manifiesto comunitario convertido de **hi2txt-xml** (4 087 juegos). Sin lectura de RAM, sin receta por juego: si un juego no está cubierto o su archivo falta, **no se muestra nada — nunca una puntuación errónea**.
+- 🏆 **Hi-Score (MAME / FBNeo)** — decodifica el archivo de puntuaciones del propio emulador (`.hi`) mediante un manifiesto comunitario convertido de **hi2txt-xml** (más de 2 700 juegos). Sin lectura de RAM, sin receta por juego: si un juego no está cubierto o su archivo falta, **no se muestra nada — nunca una puntuación errónea**.
 - ℹ️ **Info del juego** — descripción, género, desarrollador, año, tomados de tu `gamelist.xml`.
 - 🎖️ **RetroAchievements** — aparece en cuanto se desbloquea un logro.
 - 📅 **Desafío RB** — la clasificación oficial del Desafío mensual de Recalbox, leída del recurso compartido de Recalbox.
@@ -910,7 +910,7 @@ Congelaciones, pantalla corrupta, bucles Wi-Fi, DMD desincronizado de Recalbox: 
 - **RawEdition**: **Shan_ayA** — formato raw565, caché de bigramas, sistema de máscara, caja de herramientas PC, temas de reloj, widgets, versión Raspberry Pi
 - **Inspiración**: [RetroPixelLED](https://github.com/fjgordillo86/RetroPixelLED) de fjgordillo86 · **Pantalla del Pi**: [rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix) de Henner Zeller
 - **Pack de 600 GIF**: **eLLuiGi** / [RpiTeaM](https://rpiteam.carrd.co/)
-- **Manifiesto Hi-Score**: convertido del formato comunitario **hi2txt-xml** (proyecto `hiscore.dat` de MAME) — 4 087 juegos. `hiscore_manifest.json` deriva de [hi2txt-xml](https://github.com/GreatStoneEx/hi2txt-xml) de GreatStoneEx, bajo licencia [GPL-2.0](https://github.com/GreatStoneEx/hi2txt-xml/blob/master/LICENSE): ese archivo sigue bajo GPL-2.0, y no bajo la licencia MIT del proyecto.
+- **Manifiesto Hi-Score**: convertido del formato comunitario **hi2txt-xml** (proyecto `hiscore.dat` de MAME) — más de 2 700 juegos. `hiscore_manifest.json` deriva de [hi2txt-xml](https://github.com/GreatStoneEx/hi2txt-xml) de GreatStoneEx, bajo licencia [GPL-2.0](https://github.com/GreatStoneEx/hi2txt-xml/blob/master/LICENSE): ese archivo sigue bajo GPL-2.0, y no bajo la licencia MIT del proyecto.
 - **Hardware y montaje**: [Mortaca — DMDos Board](https://www.mortaca.com/) / [dmdos.net](https://www.dmdos.net/) · tienda francesa: [Benfactory.fr](https://benfactory.fr/produit/dmdos/) (código `retrobat10`)
 - **Caja 3D**: Janibol — [Retromojones](https://www.youtube.com/@retromojones)
 - **Comunidad**: [Recalbox](https://www.recalbox.com/)
