@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Scripts batch 25 (alpha): more arcade high scores
+
+- Recalbox scripts: R-Type, Airwolf, Sky Wolf, Slap Fight, Alcon and ESP Ra.De. show the high score read from their score file again (MAME and FBNeo).
+- Vasara 2: scores were ten times too large; fixed.
+
 ## 2026-12-27 — Scripts bundle 23 (alpha): better arcade high scores
 
 - Recalbox scripts: many high scores were wrong on the DMD, for example ten times too small, or a huge number on 1943. They are fixed for MAME and FBNeo games read from their score file.

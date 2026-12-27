@@ -16,7 +16,7 @@ hi/
   mame/hiscore/<rom>.hi                 670 fichiers  → /recalbox/share/saves/mame/<cœur MAME>/hiscore/
 json/
   verified_default_scores.json         3941 entrées (2277 mame0278 + 1664 fbneo)
-  hiscore_manifest.json                3083 entrées (une par ROM)
+  hiscore_manifest.json                3087 entrées (une par ROM)
 hiscore_hi_pack_v2.zip                 les mêmes .hi dans une seule archive (utilisée par le Toolkit PC à partir du build 7651)
 hiscore_hi_pack.zip                    ancienne archive avec les chemins mame0278, gardée seulement pour le Toolkit build 7550
 MANIFEST.csv                           chaque .hi : chemin, taille, SHA-256, indicateur all_zero

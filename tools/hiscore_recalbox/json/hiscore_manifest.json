@@ -1485,6 +1485,58 @@
  "airduelm72": {
   "alias_of": "airduel"
  },
+ "airwolf": {
+  "expected_size": 95,
+  "entries": [
+   {
+    "mode": "combined",
+    "start_offset": 0,
+    "count": 5,
+    "stride": 19,
+    "fields": [
+     {
+      "rel_offset": 0,
+      "kind": "int3",
+      "id": "SCORE",
+      "size": 7,
+      "endian": "big",
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "char_add": -1
+     },
+     {
+      "rel_offset": 7,
+      "kind": "raw",
+      "id": "UNUSED_1",
+      "size": 1
+     },
+     {
+      "rel_offset": 8,
+      "kind": "text",
+      "id": "NAME",
+      "size": 10,
+      "charset": "airwolf"
+     },
+     {
+      "rel_offset": 18,
+      "kind": "raw",
+      "id": "UNUSED_2",
+      "size": 1
+     }
+    ]
+   }
+  ],
+  "top_score": null,
+  "charsets": {
+   "airwolf": {
+    "64": " ",
+    "91": ". ",
+    "92": ",",
+    "93": "¦",
+    "94": "‾"
+   }
+  }
+ },
  "airwolfa": {
   "alias_of": "airwolf"
  },
@@ -12782,7 +12834,11 @@
       "ops": [
        [
         "mul",
-        10000
+        100
+       ],
+       [
+        "mul",
+        100
        ]
       ]
      },
@@ -13378,6 +13434,67 @@
    "charconv": {
     "36": ",",
     "37": "."
+   }
+  }
+ },
+ "esprade": {
+  "expected_size": 84,
+  "entries": [
+   {
+    "mode": "separate",
+    "score": {
+     "start_offset": 0,
+     "count": 5,
+     "stride": 4,
+     "fields": [
+      {
+       "rel_offset": 0,
+       "kind": "int2",
+       "id": "SCORE1",
+       "size": 4,
+       "endian": "big",
+       "format": "bcd",
+       "part": true,
+       "ops": [
+        [
+         "mul",
+         10
+        ]
+       ]
+      }
+     ]
+    },
+    "name": {
+     "start_offset": 20,
+     "count": 5,
+     "stride": 6,
+     "fields": [
+      {
+       "rel_offset": 0,
+       "kind": "text",
+       "id": "NAME",
+       "size": 6,
+       "charset": "esprade",
+       "ascii_offset": -88,
+       "byte_skip": "odd"
+      }
+     ]
+    }
+   }
+  ],
+  "top_score": {
+   "offset": 80,
+   "kind": "int",
+   "id": "TOP SCORE",
+   "size": 4,
+   "endian": "big",
+   "format": "bcd",
+   "scale": 10
+  },
+  "charsets": {
+   "esprade": {
+    "0": " ",
+    "134": "."
    }
   }
  },
@@ -29857,6 +29974,74 @@
  "rthundro": {
   "alias_of": "rthunder"
  },
+ "rtype": {
+  "expected_size": 113,
+  "entries": [
+   {
+    "mode": "combined",
+    "start_offset": 3,
+    "count": 10,
+    "stride": 11,
+    "fields": [
+     {
+      "rel_offset": 0,
+      "kind": "raw",
+      "id": "SEPARATOR",
+      "size": 1
+     },
+     {
+      "rel_offset": 1,
+      "kind": "int3",
+      "id": "SCORE",
+      "size": 3,
+      "endian": "big",
+      "format": "bcd",
+      "nibble_order": [
+       2,
+       3,
+       0,
+       1,
+       4,
+       5
+      ]
+     },
+     {
+      "rel_offset": 4,
+      "kind": "text",
+      "id": "NAME",
+      "size": 7,
+      "charset": "rtype"
+     }
+    ]
+   }
+  ],
+  "top_score": {
+   "offset": 0,
+   "kind": "int3",
+   "id": "TOP SCORE",
+   "size": 3,
+   "endian": "big",
+   "format": "bcd",
+   "nibble_order": [
+    2,
+    3,
+    0,
+    1,
+    4,
+    5
+   ]
+  },
+  "charsets": {
+   "rtype": {
+    "32": " ",
+    "33": "!",
+    "44": ",",
+    "46": ".",
+    "62": ">",
+    "63": "?"
+   }
+  }
+ },
  "rtype2": {
   "expected_size": 144,
   "entries": [
@@ -32165,6 +32350,80 @@
  },
  "slapfiga": {
   "alias_of": "slapfigh"
+ },
+ "slapfigh": {
+  "expected_size": 80,
+  "entries": [
+   {
+    "mode": "separate",
+    "score": {
+     "start_offset": 3,
+     "count": 10,
+     "stride": 3,
+     "fields": [
+      {
+       "rel_offset": 0,
+       "kind": "int3",
+       "id": "SCORE",
+       "size": 3,
+       "endian": "big",
+       "format": "bcd",
+       "nibble_order": [
+        5,
+        2,
+        3,
+        0,
+        1,
+        4
+       ]
+      }
+     ]
+    },
+    "name": {
+     "start_offset": 33,
+     "count": 10,
+     "stride": 3,
+     "fields": [
+      {
+       "rel_offset": 0,
+       "kind": "text",
+       "id": "NAME",
+       "size": 3,
+       "charset": "slapfigh",
+       "ascii_offset": 55
+      }
+     ]
+    }
+   }
+  ],
+  "top_score": {
+   "offset": 0,
+   "kind": "int3",
+   "id": "TOP SCORE",
+   "size": 3,
+   "endian": "big",
+   "format": "bcd",
+   "nibble_order": [
+    5,
+    2,
+    3,
+    0,
+    1,
+    4
+   ]
+  },
+  "charsets": {
+   "slapfigh": {
+    "36": "!",
+    "37": ",",
+    "38": ".",
+    "39": "+",
+    "40": "-",
+    "41": "&",
+    "42": "?",
+    "45": " "
+   }
+  }
  },
  "slapfighb1": {
   "alias_of": "slapfigh"
@@ -37543,8 +37802,7 @@
       "id": "SCORE",
       "size": 4,
       "endian": "little",
-      "format": "binary",
-      "scale": 10
+      "format": "binary"
      },
      {
       "rel_offset": 14,
@@ -37787,7 +38045,8 @@
     "195": "?",
     "196": ""
    }
-  }
+  },
+  "source": "fichier .hi reel + table verifiee : pas de x10, contrairement a hi2txt (2026-12-27)"
  },
  "vasara2a": {
   "alias_of": "vasara2"

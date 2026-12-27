@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Scripts lot 25 (alpha) : des hi-scores d’arcade en plus
+
+- Scripts Recalbox : R-Type, Airwolf, Sky Wolf, Slap Fight, Alcon et ESP Ra.De. affichent de nouveau le hi-score lu dans leur fichier de scores (MAME et FBNeo).
+- Vasara 2 : les scores étaient dix fois trop grands, c’est corrigé.
+
 ## 2026-12-27 — Scripts lot 23 (alpha) : meilleurs hi-scores d'arcade
 
 - Scripts Recalbox : beaucoup de hi-scores étaient faux sur le DMD, par exemple dix fois trop petits, ou un nombre géant sur 1943. Ils sont corrigés pour les jeux MAME et FBNeo lus depuis leur fichier de scores.
