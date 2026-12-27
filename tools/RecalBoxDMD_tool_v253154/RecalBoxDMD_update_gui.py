@@ -447,7 +447,7 @@ def build_panel(gui, host, on_back=None) -> None:
             raise RuntimeError(t["pi_fail"].format(e=e))
         prefs.set("pi_host", pi_host.get().strip()); prefs.set("pi_user", pi_user.get().strip())
         state["pi_client"] = cl
-        tg = cs.PiTarget(cl, "/opt/recalboxdmd/sd", pi)
+        tg = cs.PiTarget(cl, pi.remote_sd_root(cl), pi)
         if not tg.exists():
             raise RuntimeError(t["no_systems_dir"].format(p=tg.root))
         return tg

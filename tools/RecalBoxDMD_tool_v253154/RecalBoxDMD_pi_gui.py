@@ -405,7 +405,7 @@ class PiWindow:
             try:
                 self._post("status", self.tr["step_find_pi"])
                 c, addr = pi.find_pi(host, user, pw, lambda m: self._post("log", m))
-                res = pi.remote_check(c, "/opt/recalboxdmd/sd")
+                res = pi.remote_check(c, pi.remote_sd_root(c))
                 self._post("pimap", res, "scan")
                 self._post("log", "Carte du Pi : present = " + ", ".join(res["found"]) + " | absent = " + ", ".join(res["missing"] + res["optional_missing"]))
                 self._post("status", self.tr["map_now"])
@@ -854,7 +854,7 @@ class PiWindow:
             self._post("status", tr["step_upload"])
             stage = f"/home/{user}/recalboxdmd_stage"
             pi.upload_payload(c, payload, stage, "", log)
-            sd = "/opt/recalboxdmd/sd"
+            sd = pi.remote_sd_root(c)          # Pi deja installe : son dossier de contenu ; Pi neuf : /opt/recalboxdmd/sd
             self._post("status", tr["step_install"])
             self._post("anim", True)
             code, out = pi.run_remote(c, f"cd {stage} && bash install.sh --sd {sd}", log, sudo_pw=pw, timeout=900)
