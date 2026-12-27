@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-28 — Firmware 4.62 (alpha): access point after a requested restart too
+
+- Rejected Wi-Fi password: the access point also opens after a requested restart (web page, tool), no longer only after unplugging.
+- It does not reopen after the restart that ends the 3 minutes with no input, after a crash, or when the network is absent.
+
 ## 2026-12-27 — Toolkit 253155 (alpha): update failing on accented game names
 
 - "Update my installation" (and the cache tool) no longer stops with "untouched consoles were modified: caches restored" when the cache already holds names that differ only by the case of an accented letter.

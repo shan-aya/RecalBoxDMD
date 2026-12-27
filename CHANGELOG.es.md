@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-28 — Firmware 4.62 (alpha): punto de acceso también tras un reinicio solicitado
+
+- Contraseña Wi-Fi rechazada: el punto de acceso se abre también tras un reinicio solicitado (página web, herramienta), ya no solo al desenchufar.
+- No vuelve a abrirse tras el reinicio que cierra los 3 minutos sin entrada, ni tras un fallo, ni cuando la red no está presente.
+
 ## 2026-12-27 — Caja de herramientas 253155 (alpha): la actualización fallaba con nombres de juegos acentuados
 
 - «Actualizar mi instalación» (y la herramienta de caché) ya no se detiene con «consolas no afectadas modificadas: cachés restauradas» cuando la caché ya contiene nombres que solo difieren en la mayúscula de una letra acentuada.

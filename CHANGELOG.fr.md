@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-28 — Firmware 4.62 (alpha) : point d'accès aussi après un redémarrage demandé
+
+- Mot de passe Wi-Fi refusé : le point d'accès s'ouvre aussi après un redémarrage demandé (page web, outil), et plus seulement après un débranchement.
+- Il ne se rouvre pas après le redémarrage qui termine les 3 minutes sans saisie, ni après un plantage, ni quand le réseau est absent.
+
 ## 2026-12-27 — Boîte à outils 253155 (alpha) : mise à jour en échec sur des noms de jeux accentués
 
 - « Mettre à jour mon installation » (et l'outil de cache) ne s'arrête plus sur « consoles non concernées modifiées : caches restaurés » quand le cache contient déjà des noms qui ne diffèrent que par la casse d'une lettre accentuée.
