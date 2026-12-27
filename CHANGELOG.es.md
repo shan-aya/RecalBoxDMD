@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Caja de herramientas 253155 (alpha): la actualización fallaba con nombres de juegos acentuados
+
+- «Actualizar mi instalación» (y la herramienta de caché) ya no se detiene con «consolas no afectadas modificadas: cachés restauradas» cuando la caché ya contiene nombres que solo difieren en la mayúscula de una letra acentuada.
+
 ## 2026-12-27 — Firmware 4.61 (alpha): punto de acceso cuando se rechaza la contraseña Wi-Fi
 
 - Un DMD ya configurado cuya contraseña Wi-Fi es rechazada (cambiada o mal escrita) vuelve a abrir su punto de acceso durante 3 minutos: la pantalla y la página lo explican, y la contraseña se puede volver a escribir desde un teléfono.

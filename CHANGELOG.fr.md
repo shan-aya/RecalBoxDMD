@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Boîte à outils 253155 (alpha) : mise à jour en échec sur des noms de jeux accentués
+
+- « Mettre à jour mon installation » (et l'outil de cache) ne s'arrête plus sur « consoles non concernées modifiées : caches restaurés » quand le cache contient déjà des noms qui ne diffèrent que par la casse d'une lettre accentuée.
+
 ## 2026-12-27 — Firmware 4.61 (alpha) : point d'accès quand le mot de passe Wi-Fi est refusé
 
 - Un DMD déjà configuré dont le mot de passe Wi-Fi est refusé (changé ou mal tapé) rouvre son point d'accès pendant 3 minutes : l'écran et la page l'expliquent, et le mot de passe peut être retapé depuis un téléphone.
