@@ -12,7 +12,8 @@ supprime (le demon dessine le logo fixe AVANT l'animation) et l'original reste d
 Aucun etat global : l'adresse du Pi est un parametre. Jamais d'envoi vers un demon plus ancien que PI_LOGOS_MIN (il rangerait le fichier comme un GIF).
 
 safe-modify -- historique
-v2 -- 2026-12-25 -- push_store : une coupure reseau n'abandonne plus le lot (jeu reessaye, arret propre apres MAX_NET_FAILS jeux de suite), arret demande par l'utilisateur, sauvegarde intermediaire.
+v3 -- 2026-12-27 -- refresh : /logos-refresh envoye par paquets (le demon ne traite que les 5 000 premiers jeux d'une requete), reponses additionnees.
+v2 --2026-12-25 -- push_store : une coupure reseau n'abandonne plus le lot (jeu reessaye, arret propre apres MAX_NET_FAILS jeux de suite), arret demande par l'utilisateur, sauvegarde intermediaire.
 v1 -- version de base.
 """
 import http.client
@@ -31,6 +32,7 @@ MAX_PACK_BYTES = 600 * RAW_SIZE
 NET_RETRY_DELAYS = (2.0, 5.0)   # pauses avant de reessayer un jeu apres une coupure (le demon se relance en ~2 s)
 MAX_NET_FAILS = 3               # jeux perdus DE SUITE (apres leurs essais) avant d'arreter le lot
 CHECKPOINT_S = 60.0             # sauvegarde intermediaire du store pendant un long envoi
+REFRESH_CHUNK = 1000            # jeux par requete /logos-refresh (le demon s'arrete a 5 000)
 _UTF8_NAMES = {}   # ip -> le demon de ce Pi accepte les noms non ASCII (renseigne par probe() ; absent = regle ASCII stricte)
 _FORBIDDEN = set('\\/:*?"<>|')
 
@@ -272,14 +274,27 @@ def delete_logo(ip: str, system: str, stem: str) -> tuple:
 def refresh(ip: str, games, dry: bool = False):
     """POST /logos-refresh : `games` = [(systeme, jeu)]. -> dict du demon {"added","known","nologo","invalid","cache","identical"} ou None."""
     items = [f"{s}/{g}" for s, g in games if system_ok(s) and name_ok(g, ip)]
-    form = {"games": "|".join(items)}
-    if dry:
-        form["dry"] = "1"
-    try:
-        st, ans = _request(ip, "POST", "/logos-refresh", urllib.parse.urlencode(form).encode("ascii"), {"Content-Type": "application/x-www-form-urlencoded"}, 30.0)
-        return json.loads(ans.decode("utf-8", "replace")) if st == 200 else None
-    except (OSError, ValueError):
-        return None
+    total = None
+    for start in range(0, max(len(items), 1), REFRESH_CHUNK):      # au moins une requete, meme pour une liste vide (etat de l'index)
+        form = {"games": "|".join(items[start:start + REFRESH_CHUNK])}
+        if dry:
+            form["dry"] = "1"
+        try:
+            st, ans = _request(ip, "POST", "/logos-refresh", urllib.parse.urlencode(form).encode("ascii"), {"Content-Type": "application/x-www-form-urlencoded"}, 60.0)
+            if st != 200:
+                return None
+            part = json.loads(ans.decode("utf-8", "replace"))
+        except (OSError, ValueError, http.client.HTTPException):
+            return None
+        if total is None:
+            total = part
+        else:
+            for k in ("added", "known", "nologo", "invalid"):
+                total[k] = total.get(k, 0) + part.get(k, 0)
+            if part.get("cache") != "ok":
+                total["cache"] = part.get("cache")
+            total["identical"] = bool(total.get("identical")) and bool(part.get("identical"))
+    return total
 
 
 # --------------------------------------------------------------------------- store -> Pi
