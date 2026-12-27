@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Boîte à outils 253143 (alpha) : envoi des logos au Raspberry Pi
+
+- Le bouton « Envoyer au Pi » du bandeau n'envoie plus que les logos signalés du système affiché. Avant, il proposait tous les systèmes d'un coup.
+- L'envoi affiche sa progression et peut être arrêté. Une coupure réseau ne fait plus perdre tout le lot : le logo est réessayé, et l'avancement est enregistré en cours de route.
+
 ## 2026-12-27 — Scripts lot 25 (alpha) : des hi-scores d’arcade en plus
 
 - Scripts Recalbox : R-Type, Airwolf, Sky Wolf, Slap Fight, Alcon et ESP Ra.De. affichent de nouveau le hi-score lu dans leur fichier de scores (MAME et FBNeo).

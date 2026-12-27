@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Toolkit 253143 (alpha): sending logos to the Raspberry Pi
+
+- The banner button that sends to the Pi now sends only the flagged logos of the system on screen. Before, it offered every system at once.
+- Sending shows its progress and can be stopped. A network drop no longer loses the whole batch: the logo is retried, and progress is saved along the way.
+
 ## 2026-12-27 — Scripts batch 25 (alpha): more arcade high scores
 
 - Recalbox scripts: R-Type, Airwolf, Sky Wolf, Slap Fight, Alcon and ESP Ra.De. show the high score read from their score file again (MAME and FBNeo).

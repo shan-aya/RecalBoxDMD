@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Caja de herramientas 253143 (alpha): envío de logos a la Raspberry Pi
+
+- El botón del aviso que envía a la Pi ya solo manda los logos señalados del sistema en pantalla. Antes proponía todos los sistemas de golpe.
+- El envío muestra su progreso y se puede detener. Un corte de red ya no hace perder todo el lote: el logo se reintenta y el avance se guarda por el camino.
+
 ## 2026-12-27 — Scripts lote 25 (alpha): más récords de arcade
 
 - Scripts de Recalbox: R-Type, Airwolf, Sky Wolf, Slap Fight, Alcon y ESP Ra.De. vuelven a mostrar el récord leído de su archivo de puntuaciones (MAME y FBNeo).
