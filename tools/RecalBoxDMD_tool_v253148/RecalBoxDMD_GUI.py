@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v212
 #
+# v215 - 2026-12-27 - safe-modify - build 253148 : meme code que 253146, numero au-dessus de la stable 253147. Scope: toolkit
 # v214 - 2026-12-27 - safe-modify - build 253146 : index du Pi complété par requêtes de moins de 8 Ko (au-delà, le Pi répondait 413 et le logo restait invisible) ; voir pi_logos.py. Scope: toolkit
 # v213 - 2026-12-27 - safe-modify - build 253145 : bandeau « logos absents de l'index du Pi » avec complétion Wi-Fi ou Mode 6 sur sa carte ; index complété par paquets (voir RecalBoxDMD_custom_logos_gui.py et pi_logos.py). Scope: toolkit
 # v212 - 2026-12-25 - safe-modify - build 253143 : envoi des logos au Pi (bandeau limite au systeme affiche, progression, arret, coupure reseau toleree ; voir RecalBoxDMD_custom_logos_gui.py et pi_logos.py). Scope: toolkit
@@ -1589,7 +1590,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "253146"      # build du 2026-12-27 (canal ALPHA ; index du Pi : requetes de moins de 8 Ko)
+TOOLKIT_RELEASE_VERSION = "253148"      # build du 2026-12-27 (canal ALPHA ; index du Pi : requetes de moins de 8 Ko)
 def _feature_visible(name: str) -> bool:
     """v193 -- visibilite d'une fonction selon son ETIQUETTE DE MATURITE (RecalBoxDMD_tool.FEATURE_MATURITY) ; en cas d'erreur d'import : masquee (jamais une fonction non validee par accident)."""
     try:

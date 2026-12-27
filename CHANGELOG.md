@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Toolkit 253148 (alpha)
+
+- Same content as 253146, renumbered above the stable 253147.
+
 ## 2026-12-27 — Toolkit 253146 (alpha): logos invisible after a large send to the Pi
 
 - After sending many logos, the Pi refused the request to add them to its index (request over 8 KB): the logos stayed invisible on the DMD. The request is now split.

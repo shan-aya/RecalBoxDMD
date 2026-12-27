@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Boîte à outils 253148 (alpha)
+
+- Même contenu que la 253146, renumérotée au-dessus de la stable 253147.
+
 ## 2026-12-27 — Boîte à outils 253146 (alpha) : logos invisibles après un gros envoi au Pi
 
 - Après l'envoi de nombreux logos, le Pi refusait la demande d'ajout à son index (requête de plus de 8 Ko) : les logos restaient invisibles sur le DMD. La demande est maintenant découpée.

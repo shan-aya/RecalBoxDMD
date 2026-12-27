@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Caja de herramientas 253148 (alpha)
+
+- Mismo contenido que la 253146, con un número superior a la estable 253147.
+
 ## 2026-12-27 — Caja de herramientas 253146 (alpha): logos invisibles tras un envío grande a la Pi
 
 - Tras enviar muchos logos, la Pi rechazaba la petición de añadirlos a su índice (petición de más de 8 KB): los logos seguían invisibles en el DMD. La petición ahora se divide.
