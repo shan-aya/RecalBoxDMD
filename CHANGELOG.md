@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Toolkit 253145 (alpha): logos missing from the Pi index
+
+- Customisation tab, Raspberry Pi target: a banner reports logos that are on the Pi but missing from its index (the DMD then shows the default image), with « Complete the index » over Wi-Fi or « Run Mode 6 » on its card.
+- The Pi index is completed in chunks: when more than 5,000 games were sent at once, the rest were ignored.
+
 ## 2026-12-27 — Toolkit 253143 (alpha): sending logos to the Raspberry Pi
 
 - The banner button that sends to the Pi now sends only the flagged logos of the system on screen. Before, it offered every system at once.

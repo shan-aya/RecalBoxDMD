@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Boîte à outils 253145 (alpha) : logos absents de l'index du Pi
+
+- Onglet Personnalisation, cible Raspberry Pi : un bandeau signale les logos présents sur le Pi mais absents de son index (le DMD affiche alors l'image par défaut), avec « Compléter l'index » par Wi-Fi ou « Lancer le Mode 6 » sur sa carte.
+- L'index du Pi est complété par paquets : au-delà de 5 000 jeux envoyés d'un coup, les suivants étaient ignorés.
+
 ## 2026-12-27 — Boîte à outils 253143 (alpha) : envoi des logos au Raspberry Pi
 
 - Le bouton « Envoyer au Pi » du bandeau n'envoie plus que les logos signalés du système affiché. Avant, il proposait tous les systèmes d'un coup.

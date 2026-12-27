@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Caja de herramientas 253145 (alpha): logos ausentes del índice de la Pi
+
+- Pestaña de personalización, destino Raspberry Pi: un aviso señala los logos que están en la Pi pero ausentes de su índice (el DMD muestra entonces la imagen por defecto), con « Completar el índice » por Wi-Fi o « Ejecutar el Modo 6 » en su tarjeta.
+- El índice de la Pi se completa por paquetes: al enviar más de 5 000 juegos de una vez, los siguientes se ignoraban.
+
 ## 2026-12-27 — Caja de herramientas 253143 (alpha): envío de logos a la Raspberry Pi
 
 - El botón del aviso que envía a la Pi ya solo manda los logos señalados del sistema en pantalla. Antes proponía todos los sistemas de golpe.
