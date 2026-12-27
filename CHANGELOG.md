@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Firmware 4.52 (stable): Wi-Fi password no longer sent back
+
+- The web configuration page no longer sends the Wi-Fi password back to the browser.
+- Empty field with the same network: the password is kept. Empty field with another network: open network.
+
 ## 2026-12-27 — Toolkit 253150: the firmware is flashed from the toolkit
 
 - ESP32 installation: flashing the firmware over USB is the first step, then a screen asks you to put the microSD card in the PC (the USB cable transfers no files).

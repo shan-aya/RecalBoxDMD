@@ -8,6 +8,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Firmware 4.52 (stable) : le mot de passe Wi-Fi n'est plus renvoyé
+
+- La page web de configuration ne renvoie plus le mot de passe Wi-Fi au navigateur.
+- Champ vide et même réseau : le mot de passe est conservé. Champ vide et autre réseau : réseau ouvert.
+
 ## 2026-12-27 — Boîte à outils 253150 : le firmware se flashe depuis le toolkit
 
 - Installation ESP32 : le flash du firmware par câble USB est la première étape, puis un écran demande de mettre la carte microSD dans le PC (le câble USB ne transfère aucun fichier).

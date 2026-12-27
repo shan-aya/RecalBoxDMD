@@ -8,6 +8,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Firmware 4.52 (stable): la contraseña Wi-Fi ya no se devuelve
+
+- La página web de configuración ya no devuelve la contraseña Wi-Fi al navegador.
+- Campo vacío con la misma red: la contraseña se conserva. Campo vacío con otra red: red abierta.
+
 ## 2026-12-27 — Caja de herramientas 253150: el firmware se graba desde la caja de herramientas
 
 - Instalación ESP32: grabar el firmware por cable USB es el primer paso; después una pantalla pide meter la tarjeta microSD en el PC (el cable USB no transfiere ningún archivo).
