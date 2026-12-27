@@ -909,14 +909,14 @@ Still stuck? Copy the **Logs** tab and the **build** number, and open an issue o
 - **RawEdition**: **Shan_ayA** — raw565 format, bigram cache, mask system, PC toolkit, clock themes, widgets, Raspberry Pi version
 - **Inspiration**: [RetroPixelLED](https://github.com/fjgordillo86/RetroPixelLED) by fjgordillo86 · **Pi display**: [rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix) by Henner Zeller
 - **600-GIF pack**: **eLLuiGi** / [RpiTeaM](https://rpiteam.carrd.co/)
-- **Hi-Score manifest**: converted from the community **hi2txt-xml** format (MAME's `hiscore.dat` project) — 4,087 games
+- **Hi-Score manifest**: converted from the community **hi2txt-xml** format (MAME's `hiscore.dat` project) — 4,087 games. `hiscore_manifest.json` is derived from [hi2txt-xml](https://github.com/GreatStoneEx/hi2txt-xml) by GreatStoneEx, licensed under [GPL-2.0](https://github.com/GreatStoneEx/hi2txt-xml/blob/master/LICENSE): that file stays under GPL-2.0, not under the MIT licence of this project.
 - **Hardware & assembly**: [Mortaca — DMDos Board](https://www.mortaca.com/) / [dmdos.net](https://www.dmdos.net/) · French shop: [Benfactory.fr](https://benfactory.fr/produit/dmdos/) (code `retrobat10`)
 - **3D case**: Janibol — [Retromojones](https://www.youtube.com/@retromojones)
 - **Community**: [Recalbox](https://www.recalbox.com/)
 - **Thanks**: **Mighty Jim** for his help debugging the diagnostic tool · **Dodoche3826** for his support — “thanks for the cup of coffee ^^”
 - **Development**: written with the assistance of [Claude](https://www.anthropic.com/claude) (Anthropic) — AI-assisted code across the whole firmware and PC toolkit
 
-📜 [CHANGELOG](CHANGELOG.md) · [FAQ](FAQ.md) · [UPGRADING](UPGRADING.md) · [QUICK-START](QUICK-START.md) · [Raspberry Pi](RASPBERRY-PI.md) — licensed under [MIT](LICENSE) (the Raspberry Pi daemon: GPL-2.0+).
+📜 [CHANGELOG](CHANGELOG.md) · [FAQ](FAQ.md) · [UPGRADING](UPGRADING.md) · [QUICK-START](QUICK-START.md) · [Raspberry Pi](RASPBERRY-PI.md) — licensed under [MIT](LICENSE) (the Raspberry Pi daemon: GPL-2.0+; `hiscore_manifest.json`: GPL-2.0).
 
 🔔 **Get notified of new releases**: *Watch → Custom → Releases* on GitHub, or the [releases feed](https://github.com/shan-aya/RecalBoxDMD/releases.atom). The toolkit and the web config warn you too, and the [Web Installer](https://shan-aya.github.io/RecalBoxDMD/install/) shows the firmware version it installs.
 

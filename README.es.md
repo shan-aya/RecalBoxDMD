@@ -910,14 +910,14 @@ Congelaciones, pantalla corrupta, bucles Wi-Fi, DMD desincronizado de Recalbox: 
 - **RawEdition**: **Shan_ayA** — formato raw565, caché de bigramas, sistema de máscara, caja de herramientas PC, temas de reloj, widgets, versión Raspberry Pi
 - **Inspiración**: [RetroPixelLED](https://github.com/fjgordillo86/RetroPixelLED) de fjgordillo86 · **Pantalla del Pi**: [rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix) de Henner Zeller
 - **Pack de 600 GIF**: **eLLuiGi** / [RpiTeaM](https://rpiteam.carrd.co/)
-- **Manifiesto Hi-Score**: convertido del formato comunitario **hi2txt-xml** (proyecto `hiscore.dat` de MAME) — 4 087 juegos
+- **Manifiesto Hi-Score**: convertido del formato comunitario **hi2txt-xml** (proyecto `hiscore.dat` de MAME) — 4 087 juegos. `hiscore_manifest.json` deriva de [hi2txt-xml](https://github.com/GreatStoneEx/hi2txt-xml) de GreatStoneEx, bajo licencia [GPL-2.0](https://github.com/GreatStoneEx/hi2txt-xml/blob/master/LICENSE): ese archivo sigue bajo GPL-2.0, y no bajo la licencia MIT del proyecto.
 - **Hardware y montaje**: [Mortaca — DMDos Board](https://www.mortaca.com/) / [dmdos.net](https://www.dmdos.net/) · tienda francesa: [Benfactory.fr](https://benfactory.fr/produit/dmdos/) (código `retrobat10`)
 - **Caja 3D**: Janibol — [Retromojones](https://www.youtube.com/@retromojones)
 - **Comunidad**: [Recalbox](https://www.recalbox.com/)
 - **Agradecimientos**: **Mighty Jim** por su ayuda para depurar la herramienta de diagnóstico · **Dodoche3826** por su apoyo — «gracias por el bol de café ^^»
 - **Desarrollo**: escrito con la ayuda de [Claude](https://www.anthropic.com/claude) (Anthropic) — código asistido por IA en todo el firmware y la caja de herramientas PC
 
-📜 [CHANGELOG](CHANGELOG.es.md) · [FAQ](FAQ.es.md) · [UPGRADING](UPGRADING.es.md) · [QUICK-START](QUICK-START.es.md) · [Raspberry Pi](RASPBERRY-PI.es.md) — bajo licencia [MIT](LICENSE) (el demonio de la Raspberry Pi: GPL-2.0+).
+📜 [CHANGELOG](CHANGELOG.es.md) · [FAQ](FAQ.es.md) · [UPGRADING](UPGRADING.es.md) · [QUICK-START](QUICK-START.es.md) · [Raspberry Pi](RASPBERRY-PI.es.md) — bajo licencia [MIT](LICENSE) (el demonio de la Raspberry Pi: GPL-2.0+; `hiscore_manifest.json`: GPL-2.0).
 
 🔔 **Recibe aviso de las nuevas versiones**: *Watch → Custom → Releases* en GitHub, o el [feed de releases](https://github.com/shan-aya/RecalBoxDMD/releases.atom). La caja de herramientas y la config web también te avisan, y el [instalador web](https://shan-aya.github.io/RecalBoxDMD/install/) muestra la versión del firmware que instala.
 
