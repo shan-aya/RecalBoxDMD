@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v210
 #
+# v215 - 2026-12-27 - safe-modify - build 253147 : index du Pi complété par requêtes de moins de 8 Ko (au-delà, le Pi répondait 413 et les logos envoyés restaient invisibles) ; voir pi_logos.py. Scope: toolkit
 # v210 - 2026-12-25 - safe-modify - build 253139 : modes 6 et 7 lances seuls (voir RecalBoxDMD_tool.py). Aucun autre changement.
 # v209 - 2026-12-25 - safe-modify - build 253137 : moteur theme_logos v23 (Myst-next-pixel, alekfull, midnight 3.3 : logos perdus dans les themes aux nombreux XML). Aucun autre changement.
 # v208 - 2026-12-24 - safe-modify - THEME PAR DEFAUT, RASPBERRY PI : meme regle que l'ESP32 (outil v136, demon >= 4.24 alpha / 4.23 stable) : les deux versions sont installees ; la question
@@ -1585,7 +1586,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "253139"      # build du 2026-12-25 (canal STABLE ; modes 6 et 7 lances seuls corriges)
+TOOLKIT_RELEASE_VERSION = "253147"      # build du 2026-12-27 (canal stable ; index du Pi : requetes de moins de 8 Ko)
 def _feature_visible(name: str) -> bool:
     """v193 -- visibilite d'une fonction selon son ETIQUETTE DE MATURITE (RecalBoxDMD_tool.FEATURE_MATURITY) ; en cas d'erreur d'import : masquee (jamais une fonction non validee par accident)."""
     try:

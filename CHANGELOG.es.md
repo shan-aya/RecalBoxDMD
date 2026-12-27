@@ -8,6 +8,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Caja de herramientas 253147: logos invisibles tras un envío grande a la Pi
+
+- Tras enviar muchos logos, la Raspberry Pi rechazaba la petición de añadirlos a su índice (petición de más de 8 KB): los logos seguían invisibles en el DMD. La petición ahora se divide.
+
 ## 2026-12-27 — Scripts lote 24 (stable): más récords de arcade
 
 - Scripts de Recalbox: R-Type, Airwolf, Sky Wolf, Slap Fight, Alcon y ESP Ra.De. vuelven a mostrar el récord leído de su archivo de puntuaciones (MAME y FBNeo).

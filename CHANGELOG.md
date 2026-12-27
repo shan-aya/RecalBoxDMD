@@ -8,6 +8,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Toolkit 253147: logos invisible after a large send to the Pi
+
+- After sending many logos, the Raspberry Pi refused the request to add them to its index (request over 8 KB): the logos stayed invisible on the DMD. The request is now split.
+
 ## 2026-12-27 — Scripts batch 24 (stable): more arcade high scores
 
 - Recalbox scripts: R-Type, Airwolf, Sky Wolf, Slap Fight, Alcon and ESP Ra.De. show the high score read from their score file again (MAME and FBNeo).

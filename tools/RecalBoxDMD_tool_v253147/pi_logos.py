@@ -19,6 +19,7 @@ import urllib.request
 import uuid
 
 PI_LOGOS_MIN = 375          # premier demon Raspberry Pi qui connait kind=logo (3.75)
+REFRESH_MAX_BODY = 8000         # octets d'une requete /logos-refresh encodee (au-dela de 8 192 le demon repond 413)
 PI_ANIM_MIN = 382           # premier demon qui recoit <jeu>.raw565pack / <jeu>.meta par kind=logo (3.82)
 RAW_SIZE = 128 * 32 * 2
 MAX_PACK_BYTES = 600 * RAW_SIZE
@@ -258,17 +259,43 @@ def delete_logo(ip: str, system: str, stem: str) -> tuple:
     return False, _err(ans)
 
 
+def _refresh_chunks(items):
+    """Decoupe `items` pour que chaque formulaire encode tienne dans REFRESH_MAX_BODY. Toujours au moins un paquet (liste vide : etat de l'index)."""
+    chunk, size = [], 16                                      # 16 : « games= » et « &dry=1 »
+    for it in items:
+        n = len(urllib.parse.quote_plus(it)) + 3              # 3 : le separateur « | » encode
+        if chunk and size + n > REFRESH_MAX_BODY:
+            yield chunk
+            chunk, size = [], 16
+        chunk.append(it)
+        size += n
+    yield chunk
+
+
 def refresh(ip: str, games, dry: bool = False):
     """POST /logos-refresh : `games` = [(systeme, jeu)]. -> dict du demon {"added","known","nologo","invalid","cache","identical"} ou None."""
     items = [f"{s}/{g}" for s, g in games if system_ok(s) and name_ok(g, ip)]
-    form = {"games": "|".join(items)}
-    if dry:
-        form["dry"] = "1"
-    try:
-        st, ans = _request(ip, "POST", "/logos-refresh", urllib.parse.urlencode(form).encode("ascii"), {"Content-Type": "application/x-www-form-urlencoded"}, 30.0)
-        return json.loads(ans.decode("utf-8", "replace")) if st == 200 else None
-    except (OSError, ValueError):
-        return None
+    total = None
+    for chunk in _refresh_chunks(items):
+        form = {"games": "|".join(chunk)}
+        if dry:
+            form["dry"] = "1"
+        try:
+            st, ans = _request(ip, "POST", "/logos-refresh", urllib.parse.urlencode(form).encode("ascii"), {"Content-Type": "application/x-www-form-urlencoded"}, 60.0)
+            if st != 200:
+                return None
+            part = json.loads(ans.decode("utf-8", "replace"))
+        except (OSError, ValueError):
+            return None
+        if total is None:
+            total = part
+        else:
+            for k in ("added", "known", "nologo", "invalid"):
+                total[k] = total.get(k, 0) + part.get(k, 0)
+            if part.get("cache") != "ok":
+                total["cache"] = part.get("cache")
+            total["identical"] = bool(total.get("identical")) and bool(part.get("identical"))
+    return total
 
 
 # --------------------------------------------------------------------------- store -> Pi

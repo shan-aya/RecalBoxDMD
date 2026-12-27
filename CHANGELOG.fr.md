@@ -8,6 +8,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Boîte à outils 253147 : logos invisibles après un gros envoi au Pi
+
+- Après l'envoi de nombreux logos, le Raspberry Pi refusait la demande d'ajout à son index (requête de plus de 8 Ko) : les logos restaient invisibles sur le DMD. La demande est maintenant découpée.
+
 ## 2026-12-27 — Scripts lot 24 (stable) : des hi-scores d’arcade en plus
 
 - Scripts Recalbox : R-Type, Airwolf, Sky Wolf, Slap Fight, Alcon et ESP Ra.De. affichent de nouveau le hi-score lu dans leur fichier de scores (MAME et FBNeo).
