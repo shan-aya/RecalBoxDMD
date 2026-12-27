@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Caja de herramientas 253151 (alpha)
+
+- Mismo contenido que la 253149, con un número superior a la estable 253150.
+
 ## 2026-12-27 — Caja de herramientas 253149 (alpha): el firmware se graba desde la caja de herramientas
 
 - Instalación ESP32: grabar el firmware por cable USB es el primer paso; después una pantalla pide meter la tarjeta microSD en el PC (el cable USB no transfiere ningún archivo).

@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v217
+# Version actuelle : v218
 #
+# v218 - 2026-12-27 - safe-modify - build 253151 : meme code que 253149, numero au-dessus de la stable 253150. Scope: toolkit
 # v217 - 2026-12-27 - safe-modify - build 253149 : Personnalisation, les bandeaux (absents du Pi, index du Pi, logos disponibles) s'empilent au lieu de se remplacer (voir RecalBoxDMD_custom_logos_gui.py). Scope: toolkit
 # v216 - 2026-12-27 - safe-modify - build 253149 : installation ESP32 = FLASH DU FIRMWARE PAR USB EN 1re ETAPE (RecalBoxDMD_flash / _flash_gui), puis ecran bloquant « mettez la carte microSD dans ce PC »,
 #   la question de la carte remonte juste apres ; « Passer » possible ; parcours Raspberry Pi inchange. Scope: toolkit
@@ -1593,7 +1594,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "253149"      # build du 2026-12-27 (canal ALPHA ; flash du firmware dans l'installation)
+TOOLKIT_RELEASE_VERSION = "253151"      # build du 2026-12-27 (canal ALPHA ; meme code que 253149)
 def _feature_visible(name: str) -> bool:
     """v193 -- visibilite d'une fonction selon son ETIQUETTE DE MATURITE (RecalBoxDMD_tool.FEATURE_MATURITY) ; en cas d'erreur d'import : masquee (jamais une fonction non validee par accident)."""
     try:
