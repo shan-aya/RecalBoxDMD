@@ -200,6 +200,7 @@
   .ctarow{ align-items:flex-start; }
   .ctacol{ flex:1 1 250px; display:flex; flex-direction:column; }
   .ctarow .ctacol .cta{ flex:0 0 auto; }
+  .ctarow.ctamain{ max-width:420px; }
   .fwonly{ text-align:center; margin:8px auto 0; font-size:13px; }   /* Web Installer : secondaire, la boite a outils est la voie principale */
   .fwonly a{ color:inherit; text-decoration:underline; }
   .fwonly .cta-date{ display:block; margin-top:2px; }
@@ -462,12 +463,12 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
     <div class="brand" data-i18n="brand">Panneau LED · Pixel Art</div>
     <h1><span class="raw">Recal</span><span class="v">BoxDMD</span></h1>
     <p class="tag" data-i18n="tag">Un cadre lumineux autonome qui anime votre intérieur — des centaines de GIFs rétro en rotation, une horloge qui change d'habillage. Connectez-le en WiFi à n'importe quelle Recalbox et il devient aussi son marquee numérique.</p>
-    <div class="ctarow">
+    <div class="ctarow ctamain">
       <div class="ctacol">
-        <a class="cta cta-stack" href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener"><span data-i18n="install.label">🧰 Installer avec la boîte à outils</span><small class="cta-date" data-i18n="install.sub">ESP32 : firmware + carte SD · Windows</small></a>
-        <p class="fwonly"><a href="install/" data-i18n="fwonly.label">Firmware seul (Web Installer)</a> <small class="cta-date" data-fwdate hidden></small></p>
+        <a class="cta cta-stack" href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener"><span data-i18n="install.label">🧰 Installer avec la boîte à outils</span><small class="cta-date" data-i18n="install.sub">ESP32 et Raspberry Pi · Windows</small></a>
+        <p class="fwonly"><a href="install/" data-i18n="fwonly.label">Firmware ESP32 seul (Web Installer)</a> <small class="cta-date" data-fwdate hidden></small></p>
+        <p class="fwonly"><a href="https://github.com/shan-aya/RecalBoxDMD/blob/main/RASPBERRY-PI.fr.md" data-pidoc="1" target="_blank" rel="noopener" data-i18n="piguide.label">Guide Raspberry Pi</a> <small class="cta-date" data-pidate hidden></small></p>
       </div>
-      <a class="cta cta-stack" href="https://github.com/shan-aya/RecalBoxDMD/blob/main/RASPBERRY-PI.fr.md" data-pidoc="1" target="_blank" rel="noopener"><span data-i18n="pi.btn">🥧 Installer / mettre à jour la version Pi</span><small class="cta-date" data-pidate hidden></small></a>
     </div>
     <div class="ctarow" style="margin-top:12px;max-width:274px;">
       <a class="cta cta-secondary" href="https://github.com/shan-aya/RecalBoxDMD" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span data-i18n="gh.label">Toutes les infos ici</span></a>
@@ -926,12 +927,12 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
     <div class="word">Recal<span>BoxDMD</span></div>
     <p data-i18n="footer.p1">Interface disponible en français, anglais et espagnol.</p>
     <p data-i18n="footer.p2">Un objet qui anime une pièce — et n'importe quelle Recalbox, si vous le souhaitez.</p>
-    <div class="ctarow" style="margin-top:20px;">
+    <div class="ctarow ctamain" style="margin-top:20px;">
       <div class="ctacol">
-        <a class="cta cta-stack" href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener"><span data-i18n="install.label">🧰 Installer avec la boîte à outils</span><small class="cta-date" data-i18n="install.sub">ESP32 : firmware + carte SD · Windows</small></a>
-        <p class="fwonly"><a href="install/" data-i18n="fwonly.label">Firmware seul (Web Installer)</a> <small class="cta-date" data-fwdate hidden></small></p>
+        <a class="cta cta-stack" href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener"><span data-i18n="install.label">🧰 Installer avec la boîte à outils</span><small class="cta-date" data-i18n="install.sub">ESP32 et Raspberry Pi · Windows</small></a>
+        <p class="fwonly"><a href="install/" data-i18n="fwonly.label">Firmware ESP32 seul (Web Installer)</a> <small class="cta-date" data-fwdate hidden></small></p>
+        <p class="fwonly"><a href="https://github.com/shan-aya/RecalBoxDMD/blob/main/RASPBERRY-PI.fr.md" data-pidoc="1" target="_blank" rel="noopener" data-i18n="piguide.label">Guide Raspberry Pi</a> <small class="cta-date" data-pidate hidden></small></p>
       </div>
-      <a class="cta cta-stack" href="https://github.com/shan-aya/RecalBoxDMD/blob/main/RASPBERRY-PI.fr.md" data-pidoc="1" target="_blank" rel="noopener"><span data-i18n="pi.btn">🥧 Installer / mettre à jour la version Pi</span><small class="cta-date" data-pidate hidden></small></a>
     </div>
     <div class="ctarow" style="margin-top:12px;max-width:274px;">
       <a class="cta cta-secondary" href="https://github.com/shan-aya/RecalBoxDMD" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span data-i18n="gh.label">Toutes les infos ici</span></a>
@@ -949,8 +950,9 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
     fr: {
       "gh.label": "Toutes les infos ici",
       "install.label": "🧰 Installer avec la boîte à outils",
-    "install.sub": "ESP32 : firmware + carte SD · Windows",
-    "fwonly.label": "Firmware seul (Web Installer)",
+    "install.sub": "ESP32 et Raspberry Pi · Windows",
+    "fwonly.label": "Firmware ESP32 seul (Web Installer)",
+    "piguide.label": "Guide Raspberry Pi",
       "fw.updated": "Dernier firmware :",
       "fw.version": "Version",
       "brand": "Panneau LED · Pixel Art",
@@ -1183,7 +1185,6 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
       "s6.eyebrow": "Montage",
       "s6.h2": "Un cadre qu'on assemble soi-même, sans souder",
       "s6.p": "Deux modules LED, une carte de connexion, un microcontrôleur — un tournevis suffit, environ 5 minutes de montage.",
-      "pi.btn": "🥧 Installer / mettre à jour la version Pi",
       "pi.eyebrow": "Raspberry Pi",
       "pi.h2": "Le DMD fonctionne aussi sur Raspberry Pi",
       "pi.p": "Un Raspberry Pi 3B et deux dalles P5 à la place de l'ESP32 : mêmes scripts Recalbox, même carte SD, mêmes pages de configuration, mêmes widgets, thèmes de logos, horloge, scores, mode Pinball et mode natif Recalbox. La boîte à outils PC prépare tout en une fois : le Mode 1 part d'une carte vierge (Raspberry Pi OS, Wi-Fi, logiciel du DMD, vos logos convertis) et rend une carte prête à insérer dans le Pi, sans Raspberry Pi Imager.",
@@ -1239,8 +1240,9 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
     en: {
       "gh.label": "All the info here",
       "install.label": "🧰 Install with the toolkit",
-    "install.sub": "ESP32: firmware + SD card · Windows",
-    "fwonly.label": "Firmware only (Web Installer)",
+    "install.sub": "ESP32 and Raspberry Pi · Windows",
+    "fwonly.label": "ESP32 firmware only (Web Installer)",
+    "piguide.label": "Raspberry Pi guide",
       "fw.updated": "Latest firmware:",
       "fw.version": "Version",
       "brand": "LED Panel · Pixel Art",
@@ -1473,7 +1475,6 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
       "s6.eyebrow": "Assembly",
       "s6.h2": "A frame you build yourself, no soldering",
       "s6.p": "Two LED modules, a connector board, a microcontroller — a screwdriver is all it takes, about 5 minutes to put together.",
-      "pi.btn": "🥧 Install / update the Pi version",
       "pi.eyebrow": "Raspberry Pi",
       "pi.h2": "The DMD also runs on a Raspberry Pi",
       "pi.p": "A Raspberry Pi 3B and two P5 panels instead of the ESP32: same Recalbox scripts, same SD card, same configuration pages, same widgets, logo themes, clock, scores, Pinball mode and Recalbox native mode. The PC toolkit prepares everything in one go: Mode 1 starts from a blank card (Raspberry Pi OS, Wi-Fi, DMD software, your converted logos) and hands back a card ready to put in the Pi, without Raspberry Pi Imager.",
@@ -1529,8 +1530,9 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
     es: {
       "gh.label": "Toda la información aquí",
       "install.label": "🧰 Instalar con la caja de herramientas",
-    "install.sub": "ESP32: firmware + tarjeta SD · Windows",
-    "fwonly.label": "Solo firmware (Web Installer)",
+    "install.sub": "ESP32 y Raspberry Pi · Windows",
+    "fwonly.label": "Solo firmware ESP32 (Web Installer)",
+    "piguide.label": "Guía Raspberry Pi",
       "fw.updated": "Último firmware:",
       "fw.version": "Versión",
       "brand": "Panel LED · Pixel Art",
@@ -1763,7 +1765,6 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
       "s6.eyebrow": "Montaje",
       "s6.h2": "Un marco que montas tú mismo, sin soldar",
       "s6.p": "Dos módulos LED, una placa de conexión, un microcontrolador — basta un destornillador, unos 5 minutos de montaje.",
-      "pi.btn": "🥧 Instalar / actualizar la versión Pi",
       "pi.eyebrow": "Raspberry Pi",
       "pi.h2": "El DMD también funciona en Raspberry Pi",
       "pi.p": "Una Raspberry Pi 3B y dos paneles P5 en lugar del ESP32: mismos scripts de Recalbox, misma tarjeta SD, mismas páginas de configuración, mismos widgets, temas de logos, reloj, puntuaciones, modo Pinball y modo nativo de Recalbox. La caja de herramientas del PC lo prepara todo de una vez: el Modo 1 parte de una tarjeta virgen (Raspberry Pi OS, Wi-Fi, software del DMD, tus logos convertidos) y devuelve una tarjeta lista para insertar en la Pi, sin Raspberry Pi Imager.",
