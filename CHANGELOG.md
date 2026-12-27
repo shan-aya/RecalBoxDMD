@@ -8,6 +8,12 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Scripts bundle 22 (stable): better arcade high scores
+
+- Recalbox scripts: many high scores were wrong on the DMD, for example ten times too small, or a huge number on 1943. They are fixed for MAME and FBNeo games read from their score file.
+- A few games whose format cannot be read yet (R-Type, Airwolf, Slap Fight…) no longer show a score taken from that file, rather than a wrong one.
+- To get it: run **Mode 9** of the toolkit again.
+
 ## 2026-12-25 — Toolkit 253139 (stable): Modes 6 and 7 run on their own
 
 - Modes 6 (games index) and 7 (systems index) no longer stop with a "FileNotFoundError" when you run them directly, for example on an SD card that is already prepared.

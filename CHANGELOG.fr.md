@@ -8,6 +8,12 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Scripts lot 22 (stable) : meilleurs hi-scores d'arcade
+
+- Scripts Recalbox : beaucoup de hi-scores étaient faux sur le DMD, par exemple dix fois trop petits, ou un nombre géant sur 1943. Ils sont corrigés pour les jeux MAME et FBNeo lus depuis leur fichier de scores.
+- Quelques jeux dont le format n'est pas encore lisible (R-Type, Airwolf, Slap Fight…) n'affichent plus de score tiré de ce fichier, plutôt qu'un score faux.
+- Pour en profiter : relancez le **Mode 9** de la boîte à outils.
+
 ## 2026-12-25 — Boîte à outils 253139 (stable) : Modes 6 et 7 lancés seuls
 
 - Les Modes 6 (index des jeux) et 7 (index des systèmes) ne s'arrêtent plus sur l'erreur « FileNotFoundError » quand on les lance directement, par exemple sur une carte SD déjà préparée.

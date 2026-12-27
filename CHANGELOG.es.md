@@ -8,6 +8,12 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Scripts lote 22 (estable): mejores récords arcade
+
+- Scripts Recalbox: muchos récords eran erróneos en el DMD, por ejemplo diez veces demasiado pequeños, o un número enorme en 1943. Están corregidos para los juegos MAME y FBNeo leídos desde su archivo de puntuaciones.
+- Algunos juegos cuyo formato aún no se puede leer (R-Type, Airwolf, Slap Fight…) ya no muestran una puntuación sacada de ese archivo, en lugar de una errónea.
+- Para obtenerlo: vuelva a ejecutar el **Modo 9** de la caja de herramientas.
+
 ## 2026-12-25 — Caja de herramientas 253139 (estable): Modos 6 y 7 ejecutados solos
 
 - Los Modos 6 (índice de juegos) y 7 (índice de sistemas) ya no se detienen con el error «FileNotFoundError» cuando se ejecutan directamente, por ejemplo con una tarjeta SD ya preparada.
