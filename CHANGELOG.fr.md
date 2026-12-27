@@ -8,6 +8,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Boîte à outils 253150 : le firmware se flashe depuis le toolkit
+
+- Installation ESP32 : le flash du firmware par câble USB est la première étape, puis un écran demande de mettre la carte microSD dans le PC (le câble USB ne transfère aucun fichier).
+- Firmware trop ancien pour le Wi-Fi et avis de mise à jour : le bouton flashe par USB au lieu de renvoyer au Web Installer.
+
 ## 2026-12-27 — Boîte à outils 253147 : logos invisibles après un gros envoi au Pi
 
 - Après l'envoi de nombreux logos, le Raspberry Pi refusait la demande d'ajout à son index (requête de plus de 8 Ko) : les logos restaient invisibles sur le DMD. La demande est maintenant découpée.

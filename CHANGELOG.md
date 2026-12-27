@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Toolkit 253150: the firmware is flashed from the toolkit
+
+- ESP32 installation: flashing the firmware over USB is the first step, then a screen asks you to put the microSD card in the PC (the USB cable transfers no files).
+- Firmware too old for Wi-Fi and update notice: the button flashes over USB instead of opening the Web Installer.
+
 ## 2026-12-27 — Toolkit 253147: logos invisible after a large send to the Pi
 
 - After sending many logos, the Raspberry Pi refused the request to add them to its index (request over 8 KB): the logos stayed invisible on the DMD. The request is now split.

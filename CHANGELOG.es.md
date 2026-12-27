@@ -8,6 +8,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Caja de herramientas 253150: el firmware se graba desde la caja de herramientas
+
+- Instalación ESP32: grabar el firmware por cable USB es el primer paso; después una pantalla pide meter la tarjeta microSD en el PC (el cable USB no transfiere ningún archivo).
+- Firmware demasiado antiguo para Wi-Fi y aviso de actualización: el botón graba por USB en lugar de abrir el Web Installer.
+
 ## 2026-12-27 — Caja de herramientas 253147: logos invisibles tras un envío grande a la Pi
 
 - Tras enviar muchos logos, la Raspberry Pi rechazaba la petición de añadirlos a su índice (petición de más de 8 KB): los logos seguían invisibles en el DMD. La petición ahora se divide.

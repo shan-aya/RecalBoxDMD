@@ -2,8 +2,10 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v210
+# Version actuelle : v216
 #
+# v216 - 2026-12-27 - safe-modify - build 253150 (stable, report de l'alpha 253149) : installation ESP32 = FLASH DU FIRMWARE PAR USB EN 1re ETAPE (RecalBoxDMD_flash / _flash_gui), puis ecran bloquant « mettez la carte microSD dans ce PC »,
+#   la question de la carte remonte juste apres ; « Passer » possible ; parcours Raspberry Pi inchange. Scope: toolkit
 # v215 - 2026-12-27 - safe-modify - build 253147 : index du Pi complété par requêtes de moins de 8 Ko (au-delà, le Pi répondait 413 et les logos envoyés restaient invisibles) ; voir pi_logos.py. Scope: toolkit
 # v210 - 2026-12-25 - safe-modify - build 253139 : modes 6 et 7 lances seuls (voir RecalBoxDMD_tool.py). Aucun autre changement.
 # v209 - 2026-12-25 - safe-modify - build 253137 : moteur theme_logos v23 (Myst-next-pixel, alekfull, midnight 3.3 : logos perdus dans les themes aux nombreux XML). Aucun autre changement.
@@ -1586,7 +1588,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "253147"      # build du 2026-12-27 (canal stable ; index du Pi : requetes de moins de 8 Ko)
+TOOLKIT_RELEASE_VERSION = "253150"      # build du 2026-12-27 (canal stable ; flash du firmware dans l'installation)
 def _feature_visible(name: str) -> bool:
     """v193 -- visibilite d'une fonction selon son ETIQUETTE DE MATURITE (RecalBoxDMD_tool.FEATURE_MATURITY) ; en cas d'erreur d'import : masquee (jamais une fonction non validee par accident)."""
     try:
@@ -2256,11 +2258,11 @@ UI_TRANSLATIONS = {
         "mode14_not_found": "DMD introuvable sur le réseau. Vérifiez qu'il est allumé et connecté au même réseau que ce PC, puis relancez ce mode.",
         "mode14_offline": "DMD {ip} trouvé (firmware {cur}), mais la dernière version publiée est introuvable (PC hors ligne ?).",
         "mode14_alpha_no_ota": "DMD {ip} : firmware {cur}. Le canal de ce DMD (stable / alpha) diffère de celui de cette boîte à outils : la mise à jour par Wi-Fi est désactivée. Utilisez la boîte à outils du canal du DMD, ou changez de canal depuis la page Réglages du DMD.",
-        "mode14_too_old": "DMD {ip} : firmware {cur}. Cette version ne peut pas se mettre à jour par Wi-Fi (sa mémoire n'a pas d'emplacement de mise à jour). Il faut une réinstallation par USB, une seule fois, avec le Web Installer ; ensuite les mises à jour se feront par Wi-Fi.",
+        "mode14_too_old": "DMD {ip} : firmware {cur}. Cette version ne peut pas se mettre à jour par Wi-Fi (sa mémoire n'a pas d'emplacement de mise à jour). Il faut une réinstallation par câble USB, une seule fois (bouton ci-dessous) ; ensuite les mises à jour se feront par Wi-Fi.",
         "mode14_uptodate": "DMD {ip} : firmware {cur}. Aucune version plus récente n'est publiée (dernière : {new}) : rien à faire.",
         "mode14_available": "DMD {ip} : firmware {cur}. La version {new} est publiée.\n\nLa mise à jour dure environ 2 minutes ; l'écran du DMD s'éteint un moment et il redémarre plusieurs fois. Ne coupez pas son alimentation.",
         "mode14_btn_update": "Mettre à jour maintenant",
-        "mode14_btn_usb": "Ouvrir le Web Installer",
+        "mode14_btn_usb": "Réinstaller par câble USB",
         "mode14_start_failed": "Le DMD {ip} n'a pas accepté la demande (il ne répond pas ou son firmware est trop ancien).",
         "mode14_running": "Mise à jour en cours… {s} s\n\nL'écran du DMD est éteint pendant le téléchargement et le DMD redémarre plusieurs fois : c'est normal. Ne coupez pas son alimentation.",
         "mode14_alert": "ÉCRAN DU DMD ÉTEINT\n\nNE PAS DÉBRANCHER\n\nMise à jour en cours…",
@@ -2982,11 +2984,11 @@ UI_TRANSLATIONS = {
         "mode14_not_found": "DMD not found on the network. Check that it is on and connected to the same network as this PC, then run this mode again.",
         "mode14_offline": "DMD {ip} found (firmware {cur}), but the latest published version cannot be reached (PC offline?).",
         "mode14_alpha_no_ota": "DMD {ip}: firmware {cur}. This DMD's channel (stable / alpha) differs from this toolkit's: Wi-Fi update is disabled. Use the toolkit of the DMD's channel, or change channel from the DMD Settings page.",
-        "mode14_too_old": "DMD {ip}: firmware {cur}. This version cannot update over Wi-Fi (its flash has no update slot). A one-time USB reinstall with the Web Installer is needed; after that, updates will go over Wi-Fi.",
+        "mode14_too_old": "DMD {ip}: firmware {cur}. This version cannot update over Wi-Fi (its flash has no update slot). A one-time reinstall over the USB cable is needed (button below); after that, updates will go over Wi-Fi.",
         "mode14_uptodate": "DMD {ip}: firmware {cur}. No newer version is published (latest: {new}): nothing to do.",
         "mode14_available": "DMD {ip}: firmware {cur}. Version {new} is published.\n\nThe update takes about 2 minutes; the DMD screen goes dark for a while and it restarts several times. Do not unplug its power.",
         "mode14_btn_update": "Update now",
-        "mode14_btn_usb": "Open the Web Installer",
+        "mode14_btn_usb": "Reinstall over the USB cable",
         "mode14_start_failed": "The DMD {ip} did not accept the request (it does not answer, or its firmware is too old).",
         "mode14_running": "Update in progress… {s} s\n\nThe DMD screen is dark during the download and the DMD restarts several times: this is normal. Do not unplug its power.",
         "mode14_alert": "DMD SCREEN OFF\n\nDO NOT UNPLUG\n\nUpdate in progress…",
@@ -3719,11 +3721,11 @@ UI_TRANSLATIONS = {
         "mode14_not_found": "DMD no encontrado en la red. Compruebe que está encendido y conectado a la misma red que este PC, y vuelva a lanzar este modo.",
         "mode14_offline": "DMD {ip} encontrado (firmware {cur}), pero no se alcanza la última versión publicada (¿PC sin conexión?).",
         "mode14_alpha_no_ota": "DMD {ip}: firmware {cur}. El canal de este DMD (estable / alfa) difiere del de esta caja de herramientas: la actualización por Wi-Fi está desactivada. Use la caja de herramientas del canal del DMD, o cambie de canal desde la página Ajustes del DMD.",
-        "mode14_too_old": "DMD {ip}: firmware {cur}. Esta versión no puede actualizarse por Wi-Fi (su memoria no tiene espacio de actualización). Hace falta una reinstalación por USB, una sola vez, con el Web Installer; después las actualizaciones serán por Wi-Fi.",
+        "mode14_too_old": "DMD {ip}: firmware {cur}. Esta versión no puede actualizarse por Wi-Fi (su memoria no tiene espacio de actualización). Hace falta una reinstalación por cable USB, una sola vez (botón de abajo); después las actualizaciones serán por Wi-Fi.",
         "mode14_uptodate": "DMD {ip}: firmware {cur}. No hay ninguna versión más reciente publicada (última: {new}): nada que hacer.",
         "mode14_available": "DMD {ip}: firmware {cur}. La versión {new} está publicada.\n\nLa actualización dura unos 2 minutos; la pantalla del DMD se apaga un rato y se reinicia varias veces. No corte su alimentación.",
         "mode14_btn_update": "Actualizar ahora",
-        "mode14_btn_usb": "Abrir el Web Installer",
+        "mode14_btn_usb": "Reinstalar por cable USB",
         "mode14_start_failed": "El DMD {ip} no aceptó la petición (no responde o su firmware es demasiado antiguo).",
         "mode14_running": "Actualización en curso… {s} s\n\nLa pantalla del DMD está apagada durante la descarga y el DMD se reinicia varias veces: es normal. No corte su alimentación.",
         "mode14_alert": "PANTALLA DEL DMD APAGADA\n\nNO DESENCHUFAR\n\nActualización en curso…",
@@ -4019,6 +4021,11 @@ def _fmt_playlists(self, a, k, r):
 
 def _fmt_drive(self, a, k, r):
     return str(r) if r else None
+
+
+def _fmt_flash(self, a, k, r):
+    lang = self.lang_var.get()
+    return {"flashed": {"fr": "installé", "en": "installed", "es": "instalado"}, "skipped": {"fr": "passé", "en": "skipped", "es": "omitido"}}.get(r, {}).get(lang)
 
 
 def _inline_when_guided(fmt=None):
@@ -8603,7 +8610,7 @@ class RetroBoxLEDGui:
                                padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), state="disabled")
         btn_usb = tk.Button(body, text=ui["mode14_btn_usb"], bg=bg_normal, fg=fg, bd=2, relief="solid",
                             padx=10, pady=6, font=("TkDefaultFont", 10, "bold"),
-                            command=lambda: webbrowser.open(tkmod.channel_cfg(((state.get("dmd") or {}).get("channel")))["installer"]))
+                            command=lambda: self._open_usb_reflash((state.get("dmd") or {}).get("channel")))
         btn_close = tk.Button(body, text=ui["btn_close"], bg=bg_normal, fg=fg, bd=2, relief="solid",
                               padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), command=win.destroy)
         btn_update.pack(fill="x", pady=(0, 6))
@@ -14598,6 +14605,50 @@ class RetroBoxLEDGui:
             g.close()
             self._guide = None
 
+    @_inline_when_guided(_fmt_flash)
+    def _prompt_flash_dialog(self) -> Optional[str]:
+        import RecalBoxDMD_flash_gui as _fg
+        return _fg.open_dialog(self)
+
+    def _open_usb_reflash(self, channel=None) -> None:
+        """v212 : reinstallation par cable USB hors installation (firmware trop ancien pour le Wi-Fi, avis de mise a jour) : la carte microSD reste dans le DMD."""
+        try:
+            import RecalBoxDMD_flash_gui as _fg
+            _fg.open_dialog(self, swap=False, channel=channel or None)
+        except Exception as e:   # noqa: BLE001
+            messagebox.showerror("USB", f"{type(e).__name__}: {e}", parent=self.root)
+
+    def _mode1_usb_step(self) -> bool:
+        """v212 : 1re etape d'une installation ESP32 -- flash par USB (ou « Passer »), ecran bloquant, puis la carte microSD du DMD. False = annule.
+        Une seule fois par lancement (le formulaire de repli rappelle « Demarrer » a chaque « Suivant ») ; remis a zero quand l'accueil revient."""
+        if getattr(self, "_mode1_usb_done", False):
+            return True
+        if not getattr(self, "_home_target_chosen", False):      # pas d'accueil : l'appareil d'abord (le Pi n'a ni flash ni ecran bloquant)
+            self._guide_open_questions()
+            self._guide_q("target")
+            answer = self._mode1_target_answer()
+            if answer is None:
+                return False
+            if answer != self._target_key():
+                self._apply_target(answer)
+            self._home_target_chosen = True
+        if self._target_is_pi():
+            return True
+        self._guide_open_questions()
+        self._guide_q("flash")
+        try:
+            if self._prompt_flash_dialog() is None:
+                return False
+        except ImportError as e:
+            print(f"[GUI] Flash USB indisponible ({e}) : installation sans cette etape.")
+        self._guide_q("card")
+        letter = self._prompt_sd_card_dialog(min_gb=8.0)
+        if not letter:
+            return False
+        self._mode1_early_card = letter
+        self._mode1_usb_done = True
+        return True
+
     def _on_start_clicked_impl(self) -> None:
         if self._worker and self._worker.is_alive():
             ui0 = self._get_ui_t()
@@ -14607,6 +14658,9 @@ class RetroBoxLEDGui:
         mode = self.mode_var.get()
         no_rb = mode == "1" and bool(getattr(self, "_install_norb_view", False))      # v165 : page « Sans Recalbox » de l'onglet Installation
         self._mode1_no_rb = no_rb
+
+        if mode == "1" and not self._mode1_usb_step():      # v212 : le firmware et la carte microSD AVANT toute autre question
+            return
 
         # v168 / v169 -- page « Avec une Recalbox » allegee : « Demarrer » ouvre d'abord le cadre du dossier ROMs + des systemes, « Suivant » celui de la version Recalbox
         # (« Nettoyer les dossiers avant scrape » a besoin du dossier ROMs), « Continuer » deroule la suite habituelle (inchangee).
@@ -15100,7 +15154,11 @@ class RetroBoxLEDGui:
             # verification precedente). Annuler ce dialogue abandonne
             # completement le lancement du Mode 1 (aucune re-tentative
             # automatique).
-            self._guide_q("card")
+            early = None if self._target_is_pi() else getattr(self, "_mode1_early_card", None)      # v212 : carte deja choisie apres le flash
+            if early and not self.tkmod.check_drive_fat32_and_min_size(early, min_gb=8.0)[0]:
+                early = None                                                                          # retiree entre-temps : on redemande
+            if not early:
+                self._guide_q("card")
             if self._target_is_pi():   # assistant Pi : carte vierge + reglages du Pi (la carte est creee par le Mode 1, jamais « reconnue »)
                 import RecalBoxDMD_pi_gui as _pig
                 self._pi_setup = self._prompt_pi_setup_dialog()
@@ -15110,7 +15168,7 @@ class RetroBoxLEDGui:
                     self._guide.record(str(self._pi_setup.get("host") or ""))
                 self._mode1_verified_sd_letter = None
             else:
-                sd_letter = self._prompt_sd_card_dialog(min_gb=8.0)
+                sd_letter = early or self._prompt_sd_card_dialog(min_gb=8.0)
                 if not sd_letter:
                     return
                 self._mode1_verified_sd_letter = sd_letter
@@ -17343,36 +17401,36 @@ class RetroBoxLEDGui:
                    "Une nouvelle version de la boîte à outils est disponible : build {tk} (vous avez le build {cur}).",
                    "Dernier firmware publié : v{fw}. DMD introuvable sur le réseau : vérifiez la version de votre firmware sur sa page web (le Web Installer affiche celle qu'il installe).",
                    "Ouvrir la page de téléchargement ?", "Ouvrir la page du Web Installer ?",
-                   "Votre DMD ({ip}) : {cur}. La v{fw} est publiée. Si son firmware est la v2.44 ou plus, le Mode 14 la met à jour par Wi-Fi ; sinon, passez par le Web Installer (USB).", "firmware antérieur à la v2.37", "firmware v{x}",
+                   "Votre DMD ({ip}) : {cur}. La v{fw} est publiée. Si son firmware est la v2.44 ou plus, le Mode 14 la met à jour par Wi-Fi ; sinon, installez-la par câble USB.", "firmware antérieur à la v2.37", "firmware v{x}",
                    "Les scripts de la Recalbox connectée au DMD {ip} ne sont pas à jour (installés : {cur}, publiés : n° {latest}). Faites un Mode 9 dans la boîte à outils (installation des scripts Recalbox), puis redémarrez la Recalbox.",
                    "Après la mise à jour du firmware, faites aussi un Mode 9 dans la boîte à outils (scripts Recalbox), puis redémarrez la Recalbox.",
                    "anciens (numéro non annoncé)", "n° {x}",
-                   "Votre DMD ({ip}) : {cur}. La v{fw} est publiée. Deux façons de l'installer : par Wi-Fi (Mode 14, sans câble) ou par le Web Installer (câble USB). Choisissez.",
-                   "Mettre à jour par Wi-Fi (Mode 14)", "Ouvrir le Web Installer (USB)", "Ouvrir la page de téléchargement", "Plus tard",
+                   "Votre DMD ({ip}) : {cur}. La v{fw} est publiée. Deux façons de l'installer : par Wi-Fi (Mode 14, sans câble) ou par câble USB. Choisissez.",
+                   "Mettre à jour par Wi-Fi (Mode 14)", "Installer par câble USB", "Ouvrir la page de téléchargement", "Plus tard",
                    "De nouveaux thèmes de citations (ou des mises à jour) sont publiés pour le widget Citations du DMD : le Mode 15 les installe sur la carte microSD.",
                    "Installer les thèmes de citations (Mode 15)", "Ouvrir le Mode 15 maintenant ?"),
             "en": ("Update available",
                    "A new version of the toolkit is available: build {tk} (you have build {cur}).",
                    "Latest published firmware: v{fw}. DMD not found on the network: check your firmware version on its web page (the Web Installer shows the version it installs).",
                    "Open the download page?", "Open the Web Installer page?",
-                   "Your DMD ({ip}): {cur}. v{fw} is published. If its firmware is v2.44 or newer, Mode 14 updates it over Wi-Fi; otherwise use the Web Installer (USB).", "firmware older than v2.37", "firmware v{x}",
+                   "Your DMD ({ip}): {cur}. v{fw} is published. If its firmware is v2.44 or newer, Mode 14 updates it over Wi-Fi; otherwise install it over the USB cable.", "firmware older than v2.37", "firmware v{x}",
                    "The scripts of the Recalbox connected to the DMD {ip} are out of date (installed: {cur}, published: no. {latest}). Run a Mode 9 in the toolkit (Recalbox scripts installation), then restart the Recalbox.",
                    "After the firmware update, also run a Mode 9 in the toolkit (Recalbox scripts), then restart the Recalbox.",
                    "old (no number announced)", "no. {x}",
-                   "Your DMD ({ip}): {cur}. v{fw} is published. Two ways to install it: over Wi-Fi (Mode 14, no cable) or with the Web Installer (USB cable). Choose.",
-                   "Update over Wi-Fi (Mode 14)", "Open the Web Installer (USB)", "Open the download page", "Later",
+                   "Your DMD ({ip}): {cur}. v{fw} is published. Two ways to install it: over Wi-Fi (Mode 14, no cable) or over the USB cable. Choose.",
+                   "Update over Wi-Fi (Mode 14)", "Install over the USB cable", "Open the download page", "Later",
                    "New quote themes (or updates) are published for the DMD Quotes widget: Mode 15 installs them on the microSD card.",
                    "Install the quote themes (Mode 15)", "Open Mode 15 now?"),
             "es": ("Actualización disponible",
                    "Hay una nueva versión de la caja de herramientas: build {tk} (tienes el build {cur}).",
                    "Último firmware publicado: v{fw}. DMD no encontrado en la red: comprueba la versión de tu firmware en su página web (el Web Installer muestra la versión que instala).",
                    "¿Abrir la página de descarga?", "¿Abrir la página del Web Installer?",
-                   "Tu DMD ({ip}): {cur}. La v{fw} está publicada. Si su firmware es la v2.44 o posterior, el Modo 14 la actualiza por Wi-Fi; si no, usa el Web Installer (USB).", "firmware anterior a la v2.37", "firmware v{x}",
+                   "Tu DMD ({ip}): {cur}. La v{fw} está publicada. Si su firmware es la v2.44 o posterior, el Modo 14 la actualiza por Wi-Fi; si no, instálala por cable USB.", "firmware anterior a la v2.37", "firmware v{x}",
                    "Los scripts de la Recalbox conectada al DMD {ip} no están al día (instalados: {cur}, publicados: n.º {latest}). Haz un Modo 9 en la caja de herramientas (instalación de los scripts de Recalbox) y reinicia la Recalbox.",
                    "Tras la actualización del firmware, haz también un Modo 9 en la caja de herramientas (scripts de Recalbox) y reinicia la Recalbox.",
                    "antiguos (número no anunciado)", "n.º {x}",
-                   "Tu DMD ({ip}): {cur}. La v{fw} está publicada. Dos formas de instalarla: por Wi-Fi (Modo 14, sin cable) o con el Web Installer (cable USB). Elige.",
-                   "Actualizar por Wi-Fi (Modo 14)", "Abrir el Web Installer (USB)", "Abrir la página de descarga", "Más tarde",
+                   "Tu DMD ({ip}): {cur}. La v{fw} está publicada. Dos formas de instalarla: por Wi-Fi (Modo 14, sin cable) o por cable USB. Elige.",
+                   "Actualizar por Wi-Fi (Modo 14)", "Instalar por cable USB", "Abrir la página de descarga", "Más tarde",
                    "Hay temas de citas nuevos (o actualizaciones) para el widget Citas del DMD: el Modo 15 los instala en la tarjeta microSD.",
                    "Instalar los temas de citas (Modo 15)", "¿Abrir el Modo 15 ahora?"),
         }[lang]
@@ -17493,7 +17551,7 @@ class RetroBoxLEDGui:
                 lines.append(f"{tag} " + (S[12] if ota_ok else S[5]).format(ip=d["ip"], cur=cur, fw=fw_ref))
                 if ota_ok and d["ip"] == pref_dmd:      # le Mode 14 vise le DMD memorise (pref) : proposé seulement s'il s'agit de CELUI-CI
                     actions.append((S[13] + f" ({d['ip']})", self._open_dmd_update_window))
-                actions.append((S[14], (lambda c=dch: webbrowser.open(self.tkmod.channel_cfg(c)["installer"]))))
+                actions.append((S[14], (lambda c=dch: self._open_usb_reflash(c))))
                 notes_targets.append((f"{NT[2]} {fw_ref}", {"token": str(fw_ref)}))
                 seen_set[seen_key] = fw_ref
             if want_sc:
