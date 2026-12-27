@@ -6,7 +6,7 @@ Tu utilises déjà RecalBoxDMD (firmware v13 "Raw565 Edition", n'importe quelle 
 
 ## Passer au firmware v3.50 (widgets)
 
-1. **Flashez le nouveau firmware** (Web Installer, ou **Mode 14** / bouton *Mettre à jour (Wi-Fi)* si vous êtes déjà en 2.44 ou plus). Votre `config.ini` et la carte SD sont conservés ; les nouvelles clés (`recalbox_ips`, `[BUTTON]`, `[WIDGETS]`) sont créées au premier enregistrement.
+1. **Flashez le nouveau firmware** (**Mode 14** / bouton *Mettre à jour (Wi-Fi)* si vous êtes déjà en 2.44 ou plus, sinon en USB avec la boîte à outils ou le Web Installer). Votre `config.ini` et la carte SD sont conservés ; les nouvelles clés (`recalbox_ips`, `[BUTTON]`, `[WIDGETS]`) sont créées au premier enregistrement.
 2. **Les widgets n'exigent rien d'autre** — ouvrez la page *Widgets*, activez ceux que vous voulez, renseignez votre **lieu** (bouton *Lieu*) pour le ciel, l'éphéméride et la météo, puis utilisez **Aperçu**.
 3. **Widgets Recalbox** (challenge, récompenses, santé) : relancez le **Mode 9** de la boîte à outils PC pour que `dmd_rbwidgets` soit installé sur votre Recalbox (et redémarrez-la quand c'est proposé). Les données apparaissent en moins de 2 minutes.
 4. **Les fonds des citations et des widgets Recalbox** sont écrits sur la carte SD par le firmware à la première utilisation s'ils manquent ; vos propres fichiers ne sont jamais écrasés.
@@ -21,7 +21,7 @@ Récupère la dernière version depuis la [page Releases](https://github.com/sha
 
 ## 2. Flashe le nouveau firmware
 
-Comme d'habitude — le [Web Installer en un clic](https://shan-aya.github.io/RecalBoxDMD/) (Chrome/Edge) flashe la v3.x par USB en environ une minute. Pas besoin de cocher "Effacer l'appareil" — un reflash normal conserve ton `config.ini` et tout ce qui est déjà sur la carte SD, y compris le champ `recalbox_ip`, qui identifie désormais le correspondant UDP au lieu du broker MQTT ; rien à changer de ce côté.
+Comme d'habitude — la boîte à outils ou le [Web Installer en un clic](https://shan-aya.github.io/RecalBoxDMD/install/) (Chrome/Edge) flashe la v3.x par USB en environ une minute. Pas besoin de cocher "Effacer l'appareil" — un reflash normal conserve ton `config.ini` et tout ce qui est déjà sur la carte SD, y compris le champ `recalbox_ip`, qui identifie désormais le correspondant UDP au lieu du broker MQTT ; rien à changer de ce côté.
 
 ## 3. Réinstalle les scripts Recalbox — obligatoire
 
@@ -59,6 +59,6 @@ Un thème ou un logo absent de la carte SD est sans conséquence : le DMD retomb
 
 À partir du firmware **2.44**, le DMD se met à jour tout seul par Wi-Fi : bouton **Mettre à jour maintenant (Wi-Fi)** dans l'avis « nouvelle version disponible » de sa page web, ou **Mode 14** de la boîte à outils PC (build 10567 et suivants). Le DMD télécharge lui-même le nouveau firmware sur GitHub (environ 2 minutes, écran éteint pendant ce temps), vérifie sa taille et son SHA-256 et revient seul à l'ancien firmware en cas de problème ou si le nouveau ne démarre pas.
 
-**Pour passer à la 2.44 depuis un firmware plus ancien, il faut réinstaller une fois par USB** avec le [Web Installer](https://shan-aya.github.io/RecalBoxDMD/) : la répartition de la mémoire flash a changé (deux emplacements de firmware au lieu d'un), ce qui rend possibles les mises à jour suivantes par Wi-Fi. Votre `config.ini` et la carte SD ne sont pas touchés. Ne flashez pas `RecalBoxDMD_v2.0_app.bin` seul sur un DMD qui n'a pas été réinstallé ainsi. Vous compilez vous-même ? Schéma de partition **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)**.
+**Pour passer à la 2.44 depuis un firmware plus ancien, il faut réinstaller une fois par USB** avec la [boîte à outils](https://github.com/shan-aya/RecalBoxDMD/releases/latest) ou le [Web Installer](https://shan-aya.github.io/RecalBoxDMD/install/) : la répartition de la mémoire flash a changé (deux emplacements de firmware au lieu d'un), ce qui rend possibles les mises à jour suivantes par Wi-Fi. Votre `config.ini` et la carte SD ne sont pas touchés. Ne flashez pas `RecalBoxDMD_v2.0_app.bin` seul sur un DMD qui n'a pas été réinstallé ainsi. Vous compilez vous-même ? Schéma de partition **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)**.
 
 Le port série Bluetooth classique a été retiré dans la 2.44 (désactivé par défaut, il occupait ~660 Ko de flash et ~40 Ko de RAM) : le DMD dispose maintenant de beaucoup plus de mémoire libre en fonctionnement normal. Les lignes `bluetooth_*` restées dans `config.ini` sont simplement ignorées.

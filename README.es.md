@@ -81,7 +81,7 @@ Es un fork de [RetroBoxLED de Jamyz](https://github.com/Jamyz/RetroBoxLED), reco
 |---|---|---|
 | Cerebro | ESP32 DevKit V1 + placa DMDos | Raspberry Pi 3B (validada) + placa de interfaz HUB75 |
 | Paneles | 2 × P4 64×32 | 2 × P5 64×32 |
-| Instalación | Flashear el firmware (navegador) + tarjeta SD | Tarjeta SD **en blanco** preparada de una vez por la caja de herramientas |
+| Instalación | Flashear el firmware (caja de herramientas o navegador) + tarjeta SD | Tarjeta SD **en blanco** preparada de una vez por la caja de herramientas |
 | Actualizaciones | Wi-Fi (Modo 14 o página web) | Wi-Fi (Modo 17 o página web) |
 | Scripts de Recalbox, páginas web, widgets, temas | **idénticos** | **idénticos** |
 
@@ -262,7 +262,13 @@ Idéntico a la guía oficial de **[dmdos.net](https://www.dmdos.net/)** (Mortaca
 
 ### 3. El firmware
 
-**🌐 Lo más fácil — desde el navegador** (nada que instalar)
+**🧰 Lo más fácil — con la caja de herramientas para PC** (Windows)
+
+> 👉 **[Descargar la caja de herramientas](https://github.com/shan-aya/RecalBoxDMD/releases/latest)**
+
+Conecte el ESP32 con un cable USB **de datos** e inicie la instalación: la caja de herramientas graba primero el firmware, después pide meter la tarjeta microSD en el PC y la prepara. **El cable USB no transfiere ningún archivo**: todo lo demás pasa por la tarjeta.
+
+**🌐 Solo firmware — desde el navegador** (nada que instalar)
 
 > 👉 **[Abrir el instalador web de RecalBoxDMD](https://shan-aya.github.io/RecalBoxDMD/install/)**
 

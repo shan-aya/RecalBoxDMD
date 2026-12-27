@@ -30,7 +30,7 @@ Assemblez les deux panneaux, montez la carte DMDos, câblez — **~5 minutes, sa
 <td>
 
 **[Flashez le firmware](README.fr.md#firmware--compiler-et-flasher)**
-Installateur web en un clic — **pas besoin d'Arduino IDE**.
+La boîte à outils le fait pour vous en USB (ou bien le [Web Installer](https://shan-aya.github.io/RecalBoxDMD/install/)) — **pas besoin d'Arduino IDE**. Ensuite le câble USB ne sert plus : tout passe par la carte microSD.
 
 </td>
 </tr>

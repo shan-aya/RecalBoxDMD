@@ -30,7 +30,7 @@ Une los dos paneles, coloca la placa DMDos, cablea — **~5 minutos, sin soldadu
 <td>
 
 **[Flashea el firmware](README.es.md#firmware--compilar-y-flashear)**
-Instalador web en un clic — **sin necesidad de Arduino IDE**.
+La caja de herramientas lo hace por usted por USB (o use el [Web Installer](https://shan-aya.github.io/RecalBoxDMD/install/)) — **sin necesidad de Arduino IDE**. Después el cable USB ya no sirve: todo pasa por la tarjeta microSD.
 
 </td>
 </tr>

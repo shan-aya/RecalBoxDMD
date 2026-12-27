@@ -30,7 +30,7 @@ Join the two panels, mount the DMDos board, wire it up — **~5 minutes, no sold
 <td>
 
 **[Flash the firmware](README.md#firmware--compiling--flashing)**
-One-click browser installer — **no Arduino IDE required**.
+The toolkit does it for you over USB (or use the [Web Installer](https://shan-aya.github.io/RecalBoxDMD/install/)) — **no Arduino IDE required**. After that the USB cable is no longer used: everything goes through the microSD card.
 
 </td>
 </tr>

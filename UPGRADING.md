@@ -6,7 +6,7 @@ Already running RecalBoxDMD (firmware v13 "Raw565 Edition", any PC Toolkit)? Her
 
 ## Moving to firmware v3.50 (widgets)
 
-1. **Flash the new firmware** (Web Installer, or **Mode 14** / the *Update now* button if you already run 2.44 or later). Your `config.ini` and SD card are kept; the new keys (`recalbox_ips`, `[BUTTON]`, `[WIDGETS]`) are created on the first save.
+1. **Flash the new firmware** (**Mode 14** / the *Update now* button if you already run 2.44 or later, otherwise over USB with the toolkit or the Web Installer). Your `config.ini` and SD card are kept; the new keys (`recalbox_ips`, `[BUTTON]`, `[WIDGETS]`) are created on the first save.
 2. **Widgets need nothing else** — open the *Widgets* page, switch the ones you want on, set your **location** (*Location* button) for the sky, ephemeris and weather, then use **Preview**.
 3. **Recalbox widgets** (challenge, rewards, health): re-run **Mode 9** of the PC Toolkit so that `dmd_rbwidgets` is installed on your Recalbox (and restart it when offered). Data appears within 2 minutes.
 4. **Quote & Recalbox-widget backgrounds** are written to the SD card by the firmware on first use if missing; your own files are never overwritten.
@@ -21,7 +21,7 @@ Grab the latest release from the [Releases page](https://github.com/shan-aya/Rec
 
 ## 2. Flash the new firmware
 
-Same as always — the [one-click Web Installer](https://shan-aya.github.io/RecalBoxDMD/) (Chrome/Edge) flashes v3.x over USB in about a minute. No need to tick "Erase device" — a normal reflash preserves your `config.ini` and everything already on the SD card, including the `recalbox_ip` field, which now identifies the UDP peer instead of the MQTT broker; nothing to change there.
+Same as always — the toolkit or the [one-click Web Installer](https://shan-aya.github.io/RecalBoxDMD/install/) (Chrome/Edge) flashes v3.x over USB in about a minute. No need to tick "Erase device" — a normal reflash preserves your `config.ini` and everything already on the SD card, including the `recalbox_ip` field, which now identifies the UDP peer instead of the MQTT broker; nothing to change there.
 
 ## 3. Reinstall the Recalbox userscripts — required
 
@@ -59,6 +59,6 @@ A theme or a logo that is missing from the SD card is harmless: the DMD falls ba
 
 From firmware **2.44** the DMD updates itself over Wi-Fi: **Update now (Wi-Fi)** button in the “new version available” notice of its web page, or **Mode 14** of the PC Toolkit (build 10567 and later). The DMD downloads the new firmware from GitHub itself (about 2 minutes, screen dark meanwhile), checks its size and SHA-256 and goes back to the previous firmware on its own if anything fails or if the new one does not start.
 
-**To get to 2.44 from an earlier firmware you must reinstall once over USB** with the [Web Installer](https://shan-aya.github.io/RecalBoxDMD/): the flash layout changed (two firmware slots instead of one), which is what makes later updates over Wi-Fi possible. Your `config.ini` and the SD card are untouched. Do not flash `RecalBoxDMD_v2.0_app.bin` alone on a DMD that has not been reinstalled this way. Compiling it yourself? Use Partition Scheme **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)**.
+**To get to 2.44 from an earlier firmware you must reinstall once over USB** with the [toolkit](https://github.com/shan-aya/RecalBoxDMD/releases/latest) or the [Web Installer](https://shan-aya.github.io/RecalBoxDMD/install/): the flash layout changed (two firmware slots instead of one), which is what makes later updates over Wi-Fi possible. Your `config.ini` and the SD card are untouched. Do not flash `RecalBoxDMD_v2.0_app.bin` alone on a DMD that has not been reinstalled this way. Compiling it yourself? Use Partition Scheme **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)**.
 
 The classic Bluetooth serial port was removed in 2.44 (it was off by default, took ~660 KB of flash and ~40 KB of RAM): the DMD now has far more free memory in normal use. Any `bluetooth_*` lines left in `config.ini` are simply ignored.

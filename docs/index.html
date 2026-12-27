@@ -197,6 +197,13 @@
   .cta-secondary:hover{ box-shadow:0 0 0 1px rgba(62,224,106,.4), 0 0 34px -4px rgba(62,224,106,.7); }
   .cta-secondary svg{ width:16px; height:16px; fill:currentColor; }
   .cta-stack{ flex-direction:column; gap:3px; }
+  .ctarow{ align-items:flex-start; }
+  .ctacol{ flex:1 1 250px; display:flex; flex-direction:column; }
+  .ctarow .ctacol .cta{ flex:0 0 auto; }
+  .fwonly{ text-align:center; margin:8px auto 0; font-size:13px; }   /* Web Installer : secondaire, la boite a outils est la voie principale */
+  .fwonly a{ color:inherit; text-decoration:underline; }
+  .fwonly .cta-date{ display:block; margin-top:2px; }
+  .fwonly .cta-date[hidden]{ display:none; }
   .cta-stack > span{ text-wrap:balance; text-align:center; }   /* « Installer le firmware / pour ESP32 » : pas de mot seul sur la 2e ligne */
   .cta-stack .cta-date{ white-space:nowrap; font-size:10.5px; }
   .cta-date{
@@ -456,7 +463,10 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
     <h1><span class="raw">Recal</span><span class="v">BoxDMD</span></h1>
     <p class="tag" data-i18n="tag">Un cadre lumineux autonome qui anime votre intérieur — des centaines de GIFs rétro en rotation, une horloge qui change d'habillage. Connectez-le en WiFi à n'importe quelle Recalbox et il devient aussi son marquee numérique.</p>
     <div class="ctarow">
-      <a class="cta cta-stack" href="install/"><span data-i18n="install.label">⚡ Installer le firmware pour ESP32</span><small class="cta-date" data-fwdate hidden></small></a>
+      <div class="ctacol">
+        <a class="cta cta-stack" href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener"><span data-i18n="install.label">🧰 Installer avec la boîte à outils</span><small class="cta-date" data-i18n="install.sub">ESP32 : firmware + carte SD · Windows</small></a>
+        <p class="fwonly"><a href="install/" data-i18n="fwonly.label">Firmware seul (Web Installer)</a> <small class="cta-date" data-fwdate hidden></small></p>
+      </div>
       <a class="cta cta-stack" href="https://github.com/shan-aya/RecalBoxDMD/blob/main/RASPBERRY-PI.fr.md" data-pidoc="1" target="_blank" rel="noopener"><span data-i18n="pi.btn">🥧 Installer / mettre à jour la version Pi</span><small class="cta-date" data-pidate hidden></small></a>
     </div>
     <div class="ctarow" style="margin-top:12px;max-width:274px;">
@@ -917,7 +927,10 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
     <p data-i18n="footer.p1">Interface disponible en français, anglais et espagnol.</p>
     <p data-i18n="footer.p2">Un objet qui anime une pièce — et n'importe quelle Recalbox, si vous le souhaitez.</p>
     <div class="ctarow" style="margin-top:20px;">
-      <a class="cta cta-stack" href="install/"><span data-i18n="install.label">⚡ Installer le firmware pour ESP32</span><small class="cta-date" data-fwdate hidden></small></a>
+      <div class="ctacol">
+        <a class="cta cta-stack" href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener"><span data-i18n="install.label">🧰 Installer avec la boîte à outils</span><small class="cta-date" data-i18n="install.sub">ESP32 : firmware + carte SD · Windows</small></a>
+        <p class="fwonly"><a href="install/" data-i18n="fwonly.label">Firmware seul (Web Installer)</a> <small class="cta-date" data-fwdate hidden></small></p>
+      </div>
       <a class="cta cta-stack" href="https://github.com/shan-aya/RecalBoxDMD/blob/main/RASPBERRY-PI.fr.md" data-pidoc="1" target="_blank" rel="noopener"><span data-i18n="pi.btn">🥧 Installer / mettre à jour la version Pi</span><small class="cta-date" data-pidate hidden></small></a>
     </div>
     <div class="ctarow" style="margin-top:12px;max-width:274px;">
@@ -935,7 +948,9 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
   var translations = {
     fr: {
       "gh.label": "Toutes les infos ici",
-      "install.label": "⚡ Installer le firmware pour ESP32",
+      "install.label": "🧰 Installer avec la boîte à outils",
+    "install.sub": "ESP32 : firmware + carte SD · Windows",
+    "fwonly.label": "Firmware seul (Web Installer)",
       "fw.updated": "Dernier firmware :",
       "fw.version": "Version",
       "brand": "Panneau LED · Pixel Art",
@@ -1223,7 +1238,9 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
     },
     en: {
       "gh.label": "All the info here",
-      "install.label": "⚡ Install the firmware for ESP32",
+      "install.label": "🧰 Install with the toolkit",
+    "install.sub": "ESP32: firmware + SD card · Windows",
+    "fwonly.label": "Firmware only (Web Installer)",
       "fw.updated": "Latest firmware:",
       "fw.version": "Version",
       "brand": "LED Panel · Pixel Art",
@@ -1511,7 +1528,9 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
     },
     es: {
       "gh.label": "Toda la información aquí",
-      "install.label": "⚡ Instalar el firmware para ESP32",
+      "install.label": "🧰 Instalar con la caja de herramientas",
+    "install.sub": "ESP32: firmware + tarjeta SD · Windows",
+    "fwonly.label": "Solo firmware (Web Installer)",
       "fw.updated": "Último firmware:",
       "fw.version": "Versión",
       "brand": "Panel LED · Pixel Art",
