@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Toolkit 253146 (alpha): logos invisible after a large send to the Pi
+
+- After sending many logos, the Pi refused the request to add them to its index (request over 8 KB): the logos stayed invisible on the DMD. The request is now split.
+
 ## 2026-12-27 — Toolkit 253145 (alpha): logos missing from the Pi index
 
 - Customisation tab, Raspberry Pi target: a banner reports logos that are on the Pi but missing from its index (the DMD then shows the default image), with « Complete the index » over Wi-Fi or « Run Mode 6 » on its card.

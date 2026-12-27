@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Boîte à outils 253146 (alpha) : logos invisibles après un gros envoi au Pi
+
+- Après l'envoi de nombreux logos, le Pi refusait la demande d'ajout à son index (requête de plus de 8 Ko) : les logos restaient invisibles sur le DMD. La demande est maintenant découpée.
+
 ## 2026-12-27 — Boîte à outils 253145 (alpha) : logos absents de l'index du Pi
 
 - Onglet Personnalisation, cible Raspberry Pi : un bandeau signale les logos présents sur le Pi mais absents de son index (le DMD affiche alors l'image par défaut), avec « Compléter l'index » par Wi-Fi ou « Lancer le Mode 6 » sur sa carte.

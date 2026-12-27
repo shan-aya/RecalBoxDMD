@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Caja de herramientas 253146 (alpha): logos invisibles tras un envío grande a la Pi
+
+- Tras enviar muchos logos, la Pi rechazaba la petición de añadirlos a su índice (petición de más de 8 KB): los logos seguían invisibles en el DMD. La petición ahora se divide.
+
 ## 2026-12-27 — Caja de herramientas 253145 (alpha): logos ausentes del índice de la Pi
 
 - Pestaña de personalización, destino Raspberry Pi: un aviso señala los logos que están en la Pi pero ausentes de su índice (el DMD muestra entonces la imagen por defecto), con « Completar el índice » por Wi-Fi o « Ejecutar el Modo 6 » en su tarjeta.
