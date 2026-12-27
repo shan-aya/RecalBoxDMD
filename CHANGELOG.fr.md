@@ -10,6 +10,12 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Scripts lot 23 (alpha) : meilleurs hi-scores d'arcade
+
+- Scripts Recalbox : beaucoup de hi-scores étaient faux sur le DMD, par exemple dix fois trop petits, ou un nombre géant sur 1943. Ils sont corrigés pour les jeux MAME et FBNeo lus depuis leur fichier de scores.
+- Quelques jeux dont le format n'est pas encore lisible (R-Type, Airwolf, Slap Fight…) n'affichent plus de score tiré de ce fichier, plutôt qu'un score faux.
+- Pour en profiter : relancez le **Mode 9** de la boîte à outils.
+
 ## 2026-12-25 — Boîte à outils 253142 (alpha) : remplacement de logo corrigé
 
 - Onglet Personnalisation : le logo remplaçant que vous choisissez reste affiché, et le bouton « Valider » reste disponible. Avant, un rafraîchissement de la liste pouvait l'effacer.

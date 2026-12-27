@@ -10,6 +10,12 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Scripts bundle 23 (alpha): better arcade high scores
+
+- Recalbox scripts: many high scores were wrong on the DMD, for example ten times too small, or a huge number on 1943. They are fixed for MAME and FBNeo games read from their score file.
+- A few games whose format cannot be read yet (R-Type, Airwolf, Slap Fight…) no longer show a score taken from that file, rather than a wrong one.
+- To get it: run **Mode 9** of the toolkit again.
+
 ## 2026-12-25 — Toolkit 253142 (alpha): logo replacement fixed
 
 - Customize tab: the replacement logo you choose stays on screen, and the confirm button stays available. Before, a refresh of the list could clear it.

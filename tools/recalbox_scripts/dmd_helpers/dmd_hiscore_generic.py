@@ -2,7 +2,12 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v6
+# Version actuelle : v7
+#
+# v7 - 2026-12-27 - safe-modify - Champs "int2" du manifeste (hi2txt-xml) :
+#   byte-swap, byte-skip, nibble-skip, operations de sortie, score reparti sur
+#   2 champs ; noms : byte-skip/byte-swap/nibble-skip/ascii-step. Les champs
+#   "int" gardent exactement l'ancien decodage.
 #
 # v6 - 2026-09-23 - safe-modify - Plus de numero de version MAME en dur
 #   (demande utilisateur : "a chaque changement de set il faudra refaire une
@@ -260,7 +265,70 @@ def resolve(manifest, rom, depth=0):
     return entry
 
 
+def swap_bytes(raw, n):
+    return b"".join(raw[i:i + n][::-1] for i in range(0, len(raw), n))
+
+
+def skip_bytes(raw, rule):
+    """byte-skip hi2txt : odd (1er, 3e...), even, 0xNN, ou motif 1000..0001."""
+    if rule == "odd":
+        return raw[1::2]
+    if rule == "even":
+        return raw[0::2]
+    if rule.lower().startswith("0x"):
+        return bytes(b for b in raw if b != int(rule, 16))
+    return bytes(b for i, b in enumerate(raw) if rule[i % len(rule)] == "1")
+
+
+def skip_nibbles(hexs, rule):
+    return hexs[1::2] if rule == "odd" else hexs[0::2]
+
+
+def shape_bytes(raw, field):
+    """Ordre hi2txt : byte-swap puis byte-skip (l'endianness vient apres)."""
+    if field.get("byte_swap"):
+        raw = swap_bytes(raw, field["byte_swap"])
+    if field.get("byte_skip"):
+        raw = skip_bytes(raw, field["byte_skip"])
+    return raw
+
+
+def decode_int2(data, off, field):
+    raw = data[off:off + field["size"]]
+    if len(raw) < field["size"]:
+        return None
+    raw = shape_bytes(raw, field)
+    if field.get("endian") == "little":
+        raw = raw[::-1]
+    trim = field.get("byte_trim")
+    if trim is not None:
+        raw = raw.lstrip(bytes([trim]))
+    hexs = raw.hex()
+    if field.get("nibble_skip"):
+        hexs = skip_nibbles(hexs, field["nibble_skip"])
+    if field.get("format") == "bcd":
+        if hexs and not hexs.isdigit():
+            return None
+        v = int(hexs or "0")
+    else:
+        v = int(hexs or "0", 16)
+    for op, n in field.get("ops", []):
+        if op == "add":
+            v += n
+        elif op == "sub":
+            v -= n
+        elif op == "mul":
+            v *= n
+        elif op == "div" and n:
+            v //= n
+        elif op == "rem" and n:
+            v %= n
+    return v
+
+
 def decode_int(data, off, field):
+    if field["kind"] == "int2":
+        return decode_int2(data, off, field)
     size = field["size"]
     raw = data[off:off + size]
     if len(raw) < size:
@@ -296,6 +364,11 @@ def decode_text(data, off, field, charsets):
     raw = data[off:off + size]
     if len(raw) < size:
         return ""
+    raw = shape_bytes(raw, field)
+    if field.get("nibble_skip"):
+        hexs = skip_nibbles(raw.hex(), field["nibble_skip"])
+        raw = bytes.fromhex(hexs[:len(hexs) // 2 * 2])
+    step = field.get("ascii_step") or 1
     cs = charsets.get(field.get("charset"))
     ascii_offset = field.get("ascii_offset", 0)
     out = []
@@ -313,7 +386,7 @@ def decode_text(data, off, field, charsets):
             # en ASCII litteral (meme branche que "pas de charset").
             out.append(cs[str(b)])
         else:
-            v = b + ascii_offset
+            v = b // step + ascii_offset
             out.append(chr(v) if 32 <= v < 127 else "")
     return "".join(out)
 
@@ -333,15 +406,20 @@ def decode_entry_group(data, group, charsets):
         base = group["start_offset"] + i * group["stride"]
         score = None
         name = ""
+        parts = []
         for f in group["fields"]:
             off = base + f["rel_offset"]
             fid = f["id"].upper()
-            if f["kind"] == "int" and "SCORE" in fid:
+            if f.get("part"):
+                parts.append(decode_int(data, off, f))
+            elif f["kind"] in ("int", "int2") and "SCORE" in fid:
                 v = decode_int(data, off, f)
                 if v is not None:
                     score = v
             elif f["kind"] == "text" and "NAME" in fid:
                 name = decode_text(data, off, f, charsets)
+        if parts:
+            score = None if None in parts else sum(parts)
         if score is not None:
             results.append((score, name))
     return results
@@ -356,11 +434,19 @@ def decode_separate(data, entry, charsets):
     for i in range(score_grp["count"]):
         sbase = score_grp["start_offset"] + i * score_grp["stride"]
         score = None
-        for f in score_grp["fields"]:
-            if f["kind"] == "int":
-                v = decode_int(data, sbase + f["rel_offset"], f)
-                if v is not None:
-                    score = v
+        parts = []
+        # v6 -- un champ SCORE prime sur les autres entiers de la boucle
+        # (niveau, etage...) ; a defaut, ancien comportement.
+        ints = [f for f in score_grp["fields"] if f["kind"] in ("int", "int2")]
+        ints = [f for f in ints if f.get("part") or "SCORE" in f["id"].upper()] or ints
+        for f in ints:
+            v = decode_int(data, sbase + f["rel_offset"], f)
+            if f.get("part"):
+                parts.append(v)
+            elif v is not None:
+                score = v
+        if parts:
+            score = None if None in parts else sum(parts)
         nbase = name_grp["start_offset"] + i * name_grp["stride"]
         name = ""
         for f in name_grp["fields"]:
@@ -403,6 +489,8 @@ def main():
     if expected is not None and len(data) != expected:
         return
 
+    if entry.get("byte_swap"):
+        data = swap_bytes(data, entry["byte_swap"])
     charsets = entry.get("charsets", {})
     all_results = []
     for group in entry["entries"]:
