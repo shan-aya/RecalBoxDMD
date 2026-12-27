@@ -10,6 +10,7 @@ Trois pieces :
 Construite par RetroBoxLEDGui._build_custom_tab() ; la langue suit gui.lang_var, les couleurs gui._theme_colors().
 
 safe-modify -- historique
+v9 -- 2026-12-27 -- Cible Raspberry Pi : bandeau quand des logos presents sur le Pi manquent a son index (le DMD affiche l'image par defaut), avec « Completer l'index » (Wi-Fi) ou « Lancer le Mode 6 » sur sa carte.
 v8 -- 2026-12-25 -- Envoi au Pi : le bandeau n'envoie que les logos signales du systeme affiche, progression en pourcentage, bouton d'arret, sauvegarde pendant et apres l'envoi.
 v7 -- 2026-12-25 -- Cible Raspberry Pi : un remplacement que le Pi n'a pas est signale (etat « pas sur le Pi », bandeau + bouton d'envoi).
 v6 -- 2026-12-25 -- Le remplacant choisi (case « Remplacant », bouton « Valider ») n'est plus efface quand la liste se rafraichit toute seule.
@@ -44,7 +45,7 @@ T = {
         "cur": "Existant (sur la SD)", "view": "Afficher :", "v_all": "Tous les jeux", "v_todo": "À améliorer (pas de vrai logo)", "v_avail": "Logo dispo sur la Recalbox", "v_card": "Cartes texte", "v_missing": "Sans visuel", "v_dark": "Logos noirs", "v_custom": "Personnalisés par vous", "v_ok": "Logos d'origine", "ex_logo": "logo", "ex_card": "carte texte", "ex_none": "aucun visuel", "ex_dark": "logo noir", "ex_custom": "personnalisé", "ex_anim": "animation", "note_repl": "Remplaçant : {src}", "note_repl_none": "Remplaçant : aucun choisi (« Choisir un remplaçant… » ou « Carte texte »).", "note_repl_rb": "Remplaçant : logo de la Recalbox ({src}).", "note_repl_saved": "Remplaçant : {src} (enregistré).", "note_orig_kept": "Original : l'image d'avant toute personnalisation (conservée).", "repl": "Remplaçant", "none": "—", "led": "Luminosité LED",
         "pick": "Choisir un remplaçant", "lbl_source": "Source :", "lbl_library": "Bibliothèque (Recalbox) :", "tools": "Outils ▾", "orig_tab": "Original", "clip_range": "Extrait : images {a} à {b} sur {n}", "clip_start": "Début ici", "clip_end": "Fin ici", "clip_all": "Tout le GIF", "clip_snap": "Capturer cette image", "clip_pos": "Position : image {p}", "clip_resample": "i {c} images (maximum {m}) : 1 image sur {k} est gardée, la durée totale est conservée. Pour tout garder, raccourcissez l'extrait.", "pk_up": "↑ Dossier parent", "pk_sub": "Inclure les sous-dossiers", "pk_suggest": "Nom du jeu", "pk_found": "{d} dossier(s), {i} image(s)", "pk_more": "Afficher la suite ({n} restantes)", "pk_cap": "Premiers {n} résultats : précisez la recherche.", "orig_same": "Original : identique à l'existant (jamais personnalisé).", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Réinitialiser à l'original", "cancel_idle": "Annuler", "cancel_choice": "Annuler le choix", "cancel_prev": "Annuler : logo précédent", "cancel_orig": "Annuler : rendre l'original", "cancel_del": "Annuler : retirer la perso",
         "ask_twins": "{n} autre(s) ROM de ce système portent aussi le nom « {name} » et ont chacune leur propre logo (c'est celui du ROM LANCÉ que le DMD affiche) :\n\n{roms}\n\nAppliquer ce remplaçant aussi à ces ROM ?", "twins_done": "+ {n} autre(s) ROM de même nom.",
-        "choice_cancelled": "Choix annulé : rien n'a été modifié.", "choice_ready": "Remplaçant prêt : cliquez sur « Valider » pour l'enregistrer.", "st_pi_off": "⚠ pas sur le Pi", "ex_pi_off": "perso, PAS encore sur le Pi", "pi_off_bar": "{n} remplacement(s) enregistré(s) sur ce PC mais absent(s) du Raspberry Pi : le DMD affiche encore l'ancien visuel.", "pi_off_btn": "Envoyer au Pi", "undone_prev": "Logo précédent rétabli : {key}",
+        "choice_cancelled": "Choix annulé : rien n'a été modifié.", "choice_ready": "Remplaçant prêt : cliquez sur « Valider » pour l'enregistrer.", "st_pi_off": "⚠ pas sur le Pi", "ex_pi_off": "perso, PAS encore sur le Pi", "pi_off_bar": "{n} remplacement(s) enregistré(s) sur ce PC mais absent(s) du Raspberry Pi : le DMD affiche encore l'ancien visuel.", "pi_off_btn": "Envoyer au Pi", "idx_bar": "{n} logo(s) sur le Pi mais absent(s) de son index : le DMD affiche l'image par défaut.", "idx_bar_ko": "Le Pi ne peut pas lire son index des jeux (games_cache.bin).", "idx_fix_btn": "Compléter l'index", "idx_m6_btn": "Lancer le Mode 6", "idx_m6_busy": "Un traitement est déjà en cours : attendez sa fin.", "idx_m6_nocard": "Carte du Pi introuvable sur ce PC.\n\n1. Éteignez le Pi proprement et insérez sa carte dans ce PC.\n2. Si Windows propose de formater, cliquez sur « Annuler ».\n3. Recliquez sur « Lancer le Mode 6 » : le lecteur RBPIDMD doit apparaître.", "idx_m6_ask": "Mode 6 sur la carte {drive} (RBPIDMD) : refaire games_cache.bin à partir des images de la carte ?\n\nL'ancien index est gardé sous games_cache.bin.bak.", "idx_m6_run": "Mode 6 en cours sur {drive}…", "idx_m6_done": "Index refait : {n} jeux. Éjectez la carte et remettez-la dans le Pi.", "undone_prev": "Logo précédent rétabli : {key}",
         "confirm_prev": "Revenir au logo précédent de « {name} » ?\n\nLe remplaçant actuel est abandonné (un seul niveau d'annulation : ensuite, « Annuler » rendra l'original).", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "info_anim": "animation : {n} images, {s} s", "ask_anim": "Ce fichier contient une animation de {n} images.\n\nOui = garder l'animation (écrite en .raw565pack + .meta)\nNon = utiliser seulement la 1re image", "too_many": "Animation refusée : {err}", "card": "Carte texte", "cards": "Cartes : sans logo + noirs", "cards_ask": "Système « {sys} » : générer une carte texte (nom du jeu) pour {n} jeu(x) sans logo ou à logo noir ?\nLes originaux sont gardés : « Retirer la perso » les rend.", "cards_none": "Aucun jeu sans logo ni à logo noir dans ce système (la détection des noirs peut prendre quelques secondes après le chargement).", "cards_done": "Cartes texte : {n} écrite(s) sur la SD, {e} erreur(s).", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
         "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
         "all_sys": "Tous les systèmes", "source_snap": "{n} jeux · liste du Mode 1 du {date}", "source_all": "{n} jeux · {s} systèmes",
@@ -95,7 +96,7 @@ T = {
         "cur": "Existing (on the SD)", "view": "Show:", "v_all": "All games", "v_todo": "To improve (no real logo)", "v_avail": "Logo available on the Recalbox", "v_card": "Text cards", "v_missing": "No image", "v_dark": "Black logos", "v_custom": "Customized by you", "v_ok": "Original logos", "ex_logo": "logo", "ex_card": "text card", "ex_none": "no image", "ex_dark": "black logo", "ex_custom": "customized", "ex_anim": "animation", "note_repl": "Replacement: {src}", "note_repl_none": "Replacement: none chosen (« Choose a replacement… » or « Text card »).", "note_repl_rb": "Replacement: Recalbox logo ({src}).", "note_repl_saved": "Replacement: {src} (saved).", "note_orig_kept": "Original: the image from before any customization (kept).", "repl": "Replacement", "none": "—", "led": "LED brightness",
         "pick": "Choose a replacement", "lbl_source": "Source:", "lbl_library": "Library (Recalbox):", "tools": "Tools ▾", "orig_tab": "Original", "clip_range": "Clip: frames {a} to {b} of {n}", "clip_start": "Start here", "clip_end": "End here", "clip_all": "Whole GIF", "clip_snap": "Capture this frame", "clip_pos": "Position: frame {p}", "clip_resample": "i {c} frames (maximum {m}): 1 frame in {k} is kept, the total duration is preserved. To keep them all, shorten the clip.", "pk_up": "↑ Parent folder", "pk_sub": "Include subfolders", "pk_suggest": "Game name", "pk_found": "{d} folder(s), {i} image(s)", "pk_more": "Show more ({n} left)", "pk_cap": "First {n} results: refine the search.", "orig_same": "Original: same as the existing one (never customized).", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Reset to original", "cancel_idle": "Cancel", "cancel_choice": "Cancel the choice", "cancel_prev": "Cancel: previous logo", "cancel_orig": "Cancel: restore original", "cancel_del": "Cancel: remove custom",
         "ask_twins": "{n} other ROM(s) of this system are also named “{name}” and each has its own logo (the DMD shows the logo of the ROM that was LAUNCHED):\n\n{roms}\n\nApply this replacement to those ROMs too?", "twins_done": "+ {n} other ROM(s) with the same name.",
-        "choice_cancelled": "Choice cancelled: nothing was changed.", "choice_ready": "Replacement ready: click « Validate » to save it.", "st_pi_off": "⚠ not on the Pi", "ex_pi_off": "custom, NOT on the Pi yet", "pi_off_bar": "{n} replacement(s) saved on this PC but missing on the Raspberry Pi: the DMD still shows the old image.", "pi_off_btn": "Send to the Pi", "undone_prev": "Previous logo restored: {key}",
+        "choice_cancelled": "Choice cancelled: nothing was changed.", "choice_ready": "Replacement ready: click « Validate » to save it.", "st_pi_off": "⚠ not on the Pi", "ex_pi_off": "custom, NOT on the Pi yet", "pi_off_bar": "{n} replacement(s) saved on this PC but missing on the Raspberry Pi: the DMD still shows the old image.", "pi_off_btn": "Send to the Pi", "idx_bar": "{n} logo(s) on the Pi but missing from its index: the DMD shows the default image.", "idx_bar_ko": "The Pi cannot read its games index (games_cache.bin).", "idx_fix_btn": "Complete the index", "idx_m6_btn": "Run Mode 6", "idx_m6_busy": "A task is already running: wait for it to finish.", "idx_m6_nocard": "Pi card not found on this PC.\n\n1. Shut down the Pi properly and insert its card into this PC.\n2. If Windows offers to format it, click « Cancel ».\n3. Click « Run Mode 6 » again: the RBPIDMD drive must show up.", "idx_m6_ask": "Mode 6 on card {drive} (RBPIDMD): rebuild games_cache.bin from the images on the card?\n\nThe old index is kept as games_cache.bin.bak.", "idx_m6_run": "Mode 6 running on {drive}…", "idx_m6_done": "Index rebuilt: {n} games. Eject the card and put it back in the Pi.", "undone_prev": "Previous logo restored: {key}",
         "confirm_prev": "Go back to the previous logo of “{name}”?\n\nThe current replacement is dropped (one undo level only: afterwards, « Cancel » will restore the original).", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "info_anim": "animation: {n} frames, {s} s", "ask_anim": "This file contains an animation of {n} frames.\n\nYes = keep the animation (written as .raw565pack + .meta)\nNo = use only the first frame", "too_many": "Animation refused: {err}", "card": "Text card", "cards": "Cards: no logo + black", "cards_ask": "System « {sys} »: generate a text card (game name) for {n} game(s) without a logo or with a black logo?\nOriginals are kept: « Remove custom » restores them.", "cards_none": "No game without a logo or with a black logo in this system (black detection may take a few seconds after loading).", "cards_done": "Text cards: {n} written to the SD, {e} error(s).", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
         "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
         "all_sys": "All systems", "source_snap": "{n} games · list from the Mode 1 of {date}", "source_all": "{n} games · {s} systems",
@@ -146,7 +147,7 @@ T = {
         "cur": "Existente (en la SD)", "view": "Mostrar:", "v_all": "Todos los juegos", "v_todo": "A mejorar (sin logo real)", "v_avail": "Logo disponible en la Recalbox", "v_card": "Tarjetas de texto", "v_missing": "Sin imagen", "v_dark": "Logos negros", "v_custom": "Personalizados por usted", "v_ok": "Logos originales", "ex_logo": "logo", "ex_card": "tarjeta de texto", "ex_none": "sin imagen", "ex_dark": "logo negro", "ex_custom": "personalizado", "ex_anim": "animación", "note_repl": "Sustituto: {src}", "note_repl_none": "Sustituto: ninguno elegido (« Elegir un sustituto… » o « Tarjeta de texto »).", "note_repl_rb": "Sustituto: logo de la Recalbox ({src}).", "note_repl_saved": "Sustituto: {src} (guardado).", "note_orig_kept": "Original: la imagen de antes de toda personalización (conservada).", "repl": "Sustituto", "none": "—", "led": "Brillo LED",
         "pick": "Elegir un sustituto", "lbl_source": "Fuente:", "lbl_library": "Biblioteca (Recalbox):", "tools": "Herramientas ▾", "orig_tab": "Original", "clip_range": "Fragmento: imágenes {a} a {b} de {n}", "clip_start": "Inicio aquí", "clip_end": "Fin aquí", "clip_all": "Todo el GIF", "clip_snap": "Capturar esta imagen", "clip_pos": "Posición: imagen {p}", "clip_resample": "i {c} imágenes (máximo {m}): se conserva 1 de cada {k}, la duración total se mantiene. Para conservarlas todas, acorte el fragmento.", "pk_up": "↑ Carpeta superior", "pk_sub": "Incluir subcarpetas", "pk_suggest": "Nombre del juego", "pk_found": "{d} carpeta(s), {i} imagen(es)", "pk_more": "Mostrar más ({n} restantes)", "pk_cap": "Primeros {n} resultados: afine la búsqueda.", "orig_same": "Original: igual al existente (nunca personalizado).", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Restablecer el original", "cancel_idle": "Cancelar", "cancel_choice": "Cancelar la elección", "cancel_prev": "Cancelar: logo anterior", "cancel_orig": "Cancelar: devolver original", "cancel_del": "Cancelar: quitar perso",
         "ask_twins": "Otras {n} ROM de este sistema también se llaman «{name}» y cada una tiene su propio logo (el DMD muestra el de la ROM LANZADA):\n\n{roms}\n\n¿Aplicar este reemplazo también a esas ROM?", "twins_done": "+ {n} ROM más con el mismo nombre.",
-        "choice_cancelled": "Elección cancelada: no se modificó nada.", "choice_ready": "Sustituto listo: haga clic en « Validar » para guardarlo.", "st_pi_off": "⚠ no en la Pi", "ex_pi_off": "perso, aún NO está en la Pi", "pi_off_bar": "{n} sustituto(s) guardado(s) en este PC pero ausente(s) de la Raspberry Pi: el DMD aún muestra la imagen anterior.", "pi_off_btn": "Enviar a la Pi", "undone_prev": "Logo anterior restablecido: {key}",
+        "choice_cancelled": "Elección cancelada: no se modificó nada.", "choice_ready": "Sustituto listo: haga clic en « Validar » para guardarlo.", "st_pi_off": "⚠ no en la Pi", "ex_pi_off": "perso, aún NO está en la Pi", "pi_off_bar": "{n} sustituto(s) guardado(s) en este PC pero ausente(s) de la Raspberry Pi: el DMD aún muestra la imagen anterior.", "pi_off_btn": "Enviar a la Pi", "idx_bar": "{n} logo(s) en la Pi pero ausente(s) de su índice: el DMD muestra la imagen por defecto.", "idx_bar_ko": "La Pi no puede leer su índice de juegos (games_cache.bin).", "idx_fix_btn": "Completar el índice", "idx_m6_btn": "Ejecutar el Modo 6", "idx_m6_busy": "Ya hay un proceso en curso: espere a que termine.", "idx_m6_nocard": "No se encuentra la tarjeta de la Pi en este PC.\n\n1. Apague bien la Pi e inserte su tarjeta en este PC.\n2. Si Windows propone formatearla, haga clic en « Cancelar ».\n3. Vuelva a pulsar « Ejecutar el Modo 6 »: debe aparecer la unidad RBPIDMD.", "idx_m6_ask": "Modo 6 en la tarjeta {drive} (RBPIDMD): ¿rehacer games_cache.bin a partir de las imágenes de la tarjeta?\n\nEl índice anterior se guarda como games_cache.bin.bak.", "idx_m6_run": "Modo 6 en curso en {drive}…", "idx_m6_done": "Índice rehecho: {n} juegos. Expulse la tarjeta y vuelva a ponerla en la Pi.", "undone_prev": "Logo anterior restablecido: {key}",
         "confirm_prev": "¿Volver al logo anterior de «{name}»?\n\nSe abandona el reemplazo actual (un solo nivel de cancelación: después, « Cancelar » devolverá el original).", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "info_anim": "animación: {n} imágenes, {s} s", "ask_anim": "Este archivo contiene una animación de {n} imágenes.\n\nSí = conservar la animación (escrita en .raw565pack + .meta)\nNo = usar solo la 1.ª imagen", "too_many": "Animación rechazada: {err}", "card": "Tarjeta de texto", "cards": "Tarjetas: sin logo + negros", "cards_ask": "Sistema « {sys} »: ¿generar una tarjeta de texto (nombre del juego) para {n} juego(s) sin logo o con logo negro?\nSe conservan los originales: « Quitar perso » los restablece.", "cards_none": "Ningún juego sin logo ni con logo negro en este sistema (la detección de negros puede tardar unos segundos tras la carga).", "cards_done": "Tarjetas de texto: {n} escrita(s) en la SD, {e} error(es).", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
         "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
         "all_sys": "Todos los sistemas", "source_snap": "{n} juegos · lista del Modo 1 del {date}", "source_all": "{n} juegos · {s} sistemas",
@@ -390,6 +391,8 @@ class CustomLogosTab(_Base):
         self._pi_stop = None         # threading.Event de l'envoi groupe en cours (None : aucun)
         self._save_lock = threading.Lock()   # store enregistre aussi pendant un long envoi (thread de fond)
         self._pi_check_token = 0
+        self._pi_idx = None          # (ip, systeme, n logos hors index, le Pi sait-il completer seul ?, index illisible ?) : voir _pi_index_check
+        self._m6_busy = False
         self._rw = None              # fenetre « Choisir le remplacant » ouverte
         self._photos = {}
         self._token = 0              # invalide les chargements / scans devenus perimes
@@ -1251,6 +1254,7 @@ class CustomLogosTab(_Base):
         token = self._pi_check_token
         if not (self.pi_ip and self.store_ok) or self._pi_busy:
             return
+        self._pi_index_check(token)
         ip, pre = self.pi_ip, "" if self.system == ALL else self.system.lower() + "/"
         items = [dict(it) for it in self.store["items"] if it.get("key", "").lower().startswith(pre)][:1000]
         seen = {it["key"].lower() for it in items}
@@ -1269,6 +1273,96 @@ class CustomLogosTab(_Base):
                 self._refill()
                 self._redraw()
         self.bg_run(self.parent, lambda: pil.missing_on_pi(ip, items), done)
+
+    def _pi_index_check(self, token):
+        """Cible Pi : demande au demon, sans rien ecrire (dry), combien de logos presents sur sa carte manquent a son index games_cache.bin ; le DMD affiche alors l'image par defaut (2026-12-27).
+        « Tous les systemes » : seulement les logos personnalises (des dizaines de milliers de lignes sinon)."""
+        ip, system = self.pi_ip, self.system
+        keys = [it.get("key", "") for it in self.store["items"]] if system == ALL else [r["key"] for r in self.rows]
+        games = [tuple(k.split("/", 1)) for k in keys if "/" in k]
+        if not games:
+            return
+
+        def done(res, err):
+            if token != self._pi_check_token or self.pi_ip != ip or err is not None or res is None:
+                return
+            ko = res.get("cache") != "ok"
+            n = res.get("added", 0)
+            new = (ip, system, n, bool(res.get("identical")), ko) if (n or ko) else None
+            if new != self._pi_idx:
+                if new:
+                    self._log(f"Index du Pi {ip} ({system}) : {n} logo(s) absent(s)" + (", index illisible" if ko else ""))
+                self._pi_idx = new
+                self._refill()
+        self.bg_run(self.parent, lambda: pil.refresh(ip, games, dry=True), done)
+
+    def _on_index_fix(self):
+        """Le demon sait reecrire son index a l'identique : on le complete par Wi-Fi, sans toucher a la carte."""
+        idx = self._pi_idx
+        if not idx:
+            return
+        ip, system = idx[0], idx[1]
+        keys = [it.get("key", "") for it in self.store["items"]] if system == ALL else [r["key"] for r in self.rows]
+        games = [tuple(k.split("/", 1)) for k in keys if "/" in k]
+
+        def done(res, err):
+            if err is not None or res is None or res.get("cache") != "ok":
+                self._pi_idx = idx[:3] + (False,) + idx[4:]      # echec : reste le Mode 6
+            else:
+                self._pi_idx = None
+            self._refill()
+        self.bg_run(self.parent, lambda: pil.refresh(ip, games), done)
+
+    def _on_index_mode6(self):
+        """Mode 6 directement sur la carte du Pi inseree dans ce PC (lecteur RBPIDMD)."""
+        if self._m6_busy or self.gui._is_processing():
+            return messagebox.showinfo(self.t("pi_title"), self.t("idx_m6_busy"), parent=self.parent)
+        self._m6_busy = True
+        tool = cl._tool()
+
+        def find():
+            return [d[0] for d in tool._list_removable_drives(any_target=True) if d[1].upper() == tool.PI_MEDIA_LABEL and Path(d[0] + "\\systems").is_dir()]
+
+        def found(res, err):
+            if err is not None or not res:
+                self._m6_busy = False
+                return messagebox.showinfo(self.t("pi_title"), self.t("idx_m6_nocard") if err is None else self.t("err", err=err), parent=self.parent)
+            drive = res[0]
+            if not messagebox.askyesno(self.t("pi_title"), self.t("idx_m6_ask", drive=drive), parent=self.parent):
+                self._m6_busy = False
+                return
+            self.status_lbl.config(text=self.t("idx_m6_run", drive=drive))
+            self.bg_run(self.parent, lambda: self._build_card_index(tool, Path(drive + "\\")), built)
+
+        def built(n, err):
+            self._m6_busy = False
+            if err is not None:
+                self.status_lbl.config(text=self.t("err", err=err))
+                return messagebox.showerror(self.t("pi_title"), self.t("err", err=err), parent=self.parent)
+            self._pi_idx = None
+            self.status_lbl.config(text=self.t("idx_m6_done", n=n))
+            self._refill()
+            messagebox.showinfo(self.t("pi_title"), self.t("idx_m6_done", n=n), parent=self.parent)
+        self.bg_run(self.parent, find, found)
+
+    @staticmethod
+    def _build_card_index(tool, root):
+        """games_cache.bin construit a part puis pose sur la carte (ancien garde en .bak) : une coupure ne laisse pas un index a moitie ecrit. -> nombre de jeux."""
+        import shutil
+        import tempfile
+        tool.PAUSE.start()                  # un « Arreter » d'un traitement precedent tronquerait l'index
+        with tempfile.TemporaryDirectory() as tmp:
+            res = tool.build_cache(root / "systems", Path(tmp))
+            if not res:
+                raise RuntimeError("games_cache.bin : aucun jeu trouvé")
+            built, _nb_sys, nb_games = res[0]
+            dst = root / "games_cache.bin"
+            new = root / "games_cache.bin.tmp"
+            shutil.copyfile(built, new)
+            if dst.exists():
+                shutil.copy2(dst, root / "games_cache.bin.bak")
+            os.replace(new, dst)
+        return nb_games
 
     def _is_pi_off(self, r):
         return bool(self.pi_ip) and r["state"] == "custom" and r["key"].lower() in self._pi_off
@@ -1342,6 +1436,13 @@ class CustomLogosTab(_Base):
         if off:                      # prioritaire sur la comparaison avec la Recalbox : un seul bandeau a la fois (hauteur utile de l'onglet)
             self.avail_lbl.config(text=self.t("pi_off_bar", n=off))
             self.avail_btn.config(text=self.t("pi_off_btn"), command=self._on_send_missing)
+            if not self.avail_bar.winfo_ismapped():
+                self.avail_bar.pack(fill="x", padx=10, pady=(2, 0), before=self._body)
+        elif self._pi_idx and self.pi_ip == self._pi_idx[0] and self.system == self._pi_idx[1]:
+            _ip, _sys, miss, can_fix, ko = self._pi_idx
+            self.avail_lbl.config(text=self.t("idx_bar_ko") if ko else self.t("idx_bar", n=miss))
+            fix = can_fix and not ko
+            self.avail_btn.config(text=self.t("idx_fix_btn" if fix else "idx_m6_btn"), command=self._on_index_fix if fix else self._on_index_mode6)
             if not self.avail_bar.winfo_ismapped():
                 self.avail_bar.pack(fill="x", padx=10, pady=(2, 0), before=self._body)
         elif n and self.sd_root and self.rows:
