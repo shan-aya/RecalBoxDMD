@@ -59,3 +59,7 @@ It is only a fallback: a real `.hi` always wins. The top-level keys `_readme` an
 
 - **Mode 1 and Mode 9** copy the `.hi` files of `hiscore_hi_pack_v2.zip` to the Recalbox (SMB share first, SSH as a fallback), **skipping every file that already exists**. The MAME target folder is chosen on the Recalbox itself: the `mame.core` setting of `recalbox.conf`, otherwise the `mame0NNN` folder where MAME most recently wrote a `.hi` — so a new MAME version needs no Toolkit update. The log ends with a line such as `N .hi copied, M already present (kept as they are)`.
 - The two JSON files are installed by the same modes together with the Recalbox scripts, from `tools/recalbox_scripts/dmd_helpers/` — keep that copy in sync with `json/` here when the tables are updated.
+
+## Licence
+
+`json/hiscore_manifest.json` is derived from [hi2txt-xml](https://github.com/GreatStoneEx/hi2txt-xml) by GreatStoneEx, licensed under [GPL-2.0](https://github.com/GreatStoneEx/hi2txt-xml/blob/master/LICENSE). That file, and its copy in `tools/recalbox_scripts/dmd_helpers/`, stay under GPL-2.0, not under the MIT licence of this project. If you redistribute it, keep this notice.
