@@ -4,6 +4,8 @@
 #pragma once
 #include <chrono>
 #include <cstdint>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -35,10 +37,13 @@ class SdFs {
     std::chrono::steady_clock::time_point at;
     std::unordered_map<std::string, std::string> lower2real;
   };
-  const DirCache &dirCache(const std::string &realDir, bool forceRefresh) const;
+  // Le serveur web (plusieurs threads) et le moteur d'affichage appellent resolve() en meme temps : dirs_ n'est lu/ecrit que sous dirsMutex_, et chaque
+  // listing est immuable et partage, pour rester valide chez un lecteur meme s'il est remplace entre-temps (sans verrou : SEGV pendant un envoi de logos).
+  std::shared_ptr<const DirCache> dirCache(const std::string &realDir, bool forceRefresh) const;
 
   std::string root_;
-  mutable std::unordered_map<std::string, DirCache> dirs_;
+  mutable std::mutex dirsMutex_;
+  mutable std::unordered_map<std::string, std::shared_ptr<const DirCache>> dirs_;
 };
 
 std::string toLower(std::string s);
