@@ -1,0 +1,3 @@
+﻿- pi_logos_2026-12-27_18-14-10.bak : pi_logos.py avant v3 (index par paquets)
+- RecalBoxDMD_custom_logos_gui_2026-12-27_18-19-21.bak : RecalBoxDMD_custom_logos_gui.py avant le bandeau d'index du Pi
+- RecalBoxDMD_GUI_2026-12-27_18-19-21.bak : RecalBoxDMD_GUI.py avant le bandeau d'index du Pi
