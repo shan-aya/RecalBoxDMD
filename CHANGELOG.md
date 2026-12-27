@@ -10,6 +10,12 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Toolkit 253149 (alpha): the firmware is flashed from the toolkit
+
+- ESP32 installation: flashing the firmware over USB is the first step, then a screen asks you to put the microSD card in the PC (the USB cable transfers no files).
+- Firmware too old for Wi-Fi and update notice: the button flashes over USB instead of opening the Web Installer.
+- Customization tab: the banners are stacked instead of replacing each other.
+
 ## 2026-12-27 — Toolkit 253148 (alpha)
 
 - Same content as 253146, renumbered above the stable 253147.

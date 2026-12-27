@@ -10,6 +10,12 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Boîte à outils 253149 (alpha) : le firmware se flashe depuis le toolkit
+
+- Installation ESP32 : le flash du firmware par câble USB est la première étape, puis un écran demande de mettre la carte microSD dans le PC (le câble USB ne transfère aucun fichier).
+- Firmware trop ancien pour le Wi-Fi et avis de mise à jour : le bouton flashe par USB au lieu de renvoyer au Web Installer.
+- Onglet Personnalisation : les bandeaux s'empilent au lieu de se remplacer.
+
 ## 2026-12-27 — Boîte à outils 253148 (alpha)
 
 - Même contenu que la 253146, renumérotée au-dessus de la stable 253147.
