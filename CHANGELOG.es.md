@@ -8,6 +8,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Scripts lote 24 (stable): más récords de arcade
+
+- Scripts de Recalbox: R-Type, Airwolf, Sky Wolf, Slap Fight, Alcon y ESP Ra.De. vuelven a mostrar el récord leído de su archivo de puntuaciones (MAME y FBNeo).
+- Vasara 2: las puntuaciones eran diez veces demasiado grandes; corregido.
+
 ## 2026-12-27 — Scripts lote 22 (estable): mejores récords arcade
 
 - Scripts Recalbox: muchos récords eran erróneos en el DMD, por ejemplo diez veces demasiado pequeños, o un número enorme en 1943. Están corregidos para los juegos MAME y FBNeo leídos desde su archivo de puntuaciones.

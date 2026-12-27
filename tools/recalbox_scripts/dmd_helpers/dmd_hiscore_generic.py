@@ -2,7 +2,10 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v7
+# Version actuelle : v8
+#
+# v8 - 2026-12-27 - safe-modify - Champs "int3" : demi-octets reordonnes
+#   (nibble_order) et chiffres decales (char_add).
 #
 # v7 - 2026-12-27 - safe-modify - Champs "int2" du manifeste (hi2txt-xml) :
 #   byte-swap, byte-skip, nibble-skip, operations de sortie, score reparti sur
@@ -286,8 +289,17 @@ def decode_int2(data, off, field):
     if trim is not None:
         raw = raw.lstrip(bytes([trim]))
     hexs = raw.hex()
+    if field.get("nibble_order"):
+        hexs = "".join(hexs[i] for i in field["nibble_order"] if i < len(hexs))
     if field.get("nibble_skip"):
         hexs = skip_nibbles(hexs, field["nibble_skip"])
+    if field.get("char_add"):
+        if field["char_add"] < 0:
+            hexs = hexs.lstrip("0")  # cases vides en tete (airwolf)
+        digits = [int(c, 16) + field["char_add"] for c in hexs]
+        if any(d < 0 or d > 9 for d in digits):
+            return None
+        hexs = "".join(str(d) for d in digits)
     if field.get("format") == "bcd":
         if hexs and not hexs.isdigit():
             return None
@@ -309,7 +321,7 @@ def decode_int2(data, off, field):
 
 
 def decode_int(data, off, field):
-    if field["kind"] == "int2":
+    if field["kind"] in ("int2", "int3"):
         return decode_int2(data, off, field)
     size = field["size"]
     raw = data[off:off + size]
@@ -394,7 +406,7 @@ def decode_entry_group(data, group, charsets):
             fid = f["id"].upper()
             if f.get("part"):
                 parts.append(decode_int(data, off, f))
-            elif f["kind"] in ("int", "int2") and "SCORE" in fid:
+            elif f["kind"] in ("int", "int2", "int3") and "SCORE" in fid:
                 v = decode_int(data, off, f)
                 if v is not None:
                     score = v
@@ -419,7 +431,7 @@ def decode_separate(data, entry, charsets):
         parts = []
         # v6 -- un champ SCORE prime sur les autres entiers de la boucle
         # (niveau, etage...) ; a defaut, ancien comportement.
-        ints = [f for f in score_grp["fields"] if f["kind"] in ("int", "int2")]
+        ints = [f for f in score_grp["fields"] if f["kind"] in ("int", "int2", "int3")]
         ints = [f for f in ints if f.get("part") or "SCORE" in f["id"].upper()] or ints
         for f in ints:
             v = decode_int(data, sbase + f["rel_offset"], f)
