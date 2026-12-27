@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Firmware 4.60 (alpha) : le mot de passe Wi-Fi n'est plus renvoyé
+
+- La page web de configuration ne renvoie plus le mot de passe Wi-Fi au navigateur.
+- Champ vide et même réseau : le mot de passe est conservé. Champ vide et autre réseau : réseau ouvert.
+
 ## 2026-12-27 — Boîte à outils 253152 (alpha) : un seul envoi au Pi à la fois
 
 - Personnalisation : deux envois ne peuvent plus tourner en même temps ; un envoi demandé pendant un autre (second import de dossier, par exemple) attend puis part tout seul.

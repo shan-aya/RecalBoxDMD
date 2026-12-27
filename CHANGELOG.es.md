@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Firmware 4.60 (alpha): la contraseña Wi-Fi ya no se devuelve
+
+- La página web de configuración ya no devuelve la contraseña Wi-Fi al navegador.
+- Campo vacío con la misma red: la contraseña se conserva. Campo vacío con otra red: red abierta.
+
 ## 2026-12-27 — Caja de herramientas 253152 (alpha): un solo envío a la Pi a la vez
 
 - Personalización: ya no pueden ejecutarse dos envíos a la vez; un envío pedido durante otro (por ejemplo, una segunda importación de carpeta) espera y luego arranca solo.

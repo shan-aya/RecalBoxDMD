@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Firmware 4.60 (alpha): Wi-Fi password no longer sent back
+
+- The web configuration page no longer sends the Wi-Fi password back to the browser.
+- Empty field with the same network: the password is kept. Empty field with another network: open network.
+
 ## 2026-12-27 — Toolkit 253152 (alpha): one send to the Pi at a time
 
 - Personalisation: two sends can no longer run at once; a send requested during another one (second folder import, for instance) waits and then starts by itself.
