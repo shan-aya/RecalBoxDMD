@@ -10,6 +10,12 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Firmware 4.61 (alpha): punto de acceso cuando se rechaza la contraseña Wi-Fi
+
+- Un DMD ya configurado cuya contraseña Wi-Fi es rechazada (cambiada o mal escrita) vuelve a abrir su punto de acceso durante 3 minutos: la pantalla y la página lo explican, y la contraseña se puede volver a escribir desde un teléfono.
+- Sin ninguna entrada pasados 3 minutos, el DMD se reinicia y reproduce su lista como antes. No se abre ningún punto de acceso si la red no está presente.
+- Una red visible que rechaza el DMD por otro motivo (filtrado de dispositivos, por ejemplo) se anuncia de la misma manera.
+
 ## 2026-12-27 — Caja de herramientas 253154 (alpha): actualizar una Pi cuyo contenido está en su propia partición
 
 - «Actualizar mi instalación», la herramienta de caché, la comprobación de la tarjeta de la Pi y el Modo 17 leen la carpeta de contenido configurada en la Pi (por ejemplo /media/dmd) en lugar de suponer /opt/recalboxdmd/sd (error «no hay carpeta systems»).
