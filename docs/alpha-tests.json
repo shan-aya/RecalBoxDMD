@@ -2,8 +2,8 @@
  "_doc": "Plan de tests alpha (source : bot Discord, alpha_tests.py). Lu par le toolkit alpha : fenetre « Tests alpha ».",
  "targets": {
   "esp32": "4.59",
-  "pi": "4.24",
-  "toolkit": "253151",
+  "pi": "4.26",
+  "toolkit": "253152",
   "channel": "alpha"
  },
  "tests": [
