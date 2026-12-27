@@ -1,7 +1,7 @@
 {
   "name": "RecalBoxDMD — RawEdition",
   "version": "4.51",
-  "scripts": 20,
+  "scripts": 22,
   "app_sha256": "fd52235b0fb69b287e859dcfbcd42e1f6f7812f788e290b40047b9aa7225aeb3",
   "app_size": 1804224,
   "toolkit": 253139,
