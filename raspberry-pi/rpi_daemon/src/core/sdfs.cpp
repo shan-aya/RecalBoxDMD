@@ -45,21 +45,26 @@ bool SdFs::utf8Names() const {
   return found && (!fat || utf8);
 }
 
-const SdFs::DirCache &SdFs::dirCache(const std::string &realDir, bool forceRefresh) const {
-  auto now = std::chrono::steady_clock::now();
-  auto it = dirs_.find(realDir);
-  if (it != dirs_.end() && !forceRefresh) return it->second;
-  DirCache dc;
-  dc.at = now;
+std::shared_ptr<const SdFs::DirCache> SdFs::dirCache(const std::string &realDir, bool forceRefresh) const {
+  if (!forceRefresh) {
+    std::lock_guard<std::mutex> lock(dirsMutex_);
+    auto it = dirs_.find(realDir);
+    if (it != dirs_.end()) return it->second;
+  }
+  // lecture du dossier hors verrou : un gros dossier ne doit pas bloquer l'affichage
+  auto dc = std::make_shared<DirCache>();
+  dc->at = std::chrono::steady_clock::now();
   if (DIR *d = opendir(realDir.c_str())) {
     while (dirent *e = readdir(d)) {
       std::string n = e->d_name;
       if (n == "." || n == "..") continue;
-      dc.lower2real.emplace(toLower(n), n);  // en cas de doublons de casse, le premier gagne
+      dc->lower2real.emplace(toLower(n), n);  // en cas de doublons de casse, le premier gagne
     }
     closedir(d);
   }
-  return dirs_[realDir] = std::move(dc);
+  std::lock_guard<std::mutex> lock(dirsMutex_);
+  dirs_[realDir] = dc;
+  return dc;
 }
 
 std::string SdFs::resolve(const std::string &sdPath) const {
@@ -81,12 +86,12 @@ std::string SdFs::resolve(const std::string &sdPath) const {
     }
     // Pas de correspondance exacte : recherche insensible a la casse (listing en cache, rafraichi une fois si rate)
     std::string low = toLower(comp);
-    const DirCache *dc = &dirCache(cur, false);
+    std::shared_ptr<const DirCache> dc = dirCache(cur, false);
     auto f = dc->lower2real.find(low);
     if (f == dc->lower2real.end()) {
       // le cache a pu vieillir (fichier ajoute depuis) : un seul rafraichissement, au plus toutes les 2 s
       if (std::chrono::steady_clock::now() - dc->at > std::chrono::seconds(2)) {
-        dc = &dirCache(cur, true);
+        dc = dirCache(cur, true);
         f = dc->lower2real.find(low);
       }
       if (f == dc->lower2real.end()) return "";
