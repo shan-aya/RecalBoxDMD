@@ -1594,7 +1594,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "253151"      # build du 2026-12-27 (canal ALPHA ; meme code que 253149)
+TOOLKIT_RELEASE_VERSION = "253152"      # canal ALPHA : un seul envoi au Pi a la fois (file d'attente, progression et arret aussi apres un import)
 def _feature_visible(name: str) -> bool:
     """v193 -- visibilite d'une fonction selon son ETIQUETTE DE MATURITE (RecalBoxDMD_tool.FEATURE_MATURITY) ; en cas d'erreur d'import : masquee (jamais une fonction non validee par accident)."""
     try:

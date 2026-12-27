@@ -389,6 +389,7 @@ class CustomLogosTab(_Base):
         self._pi_off = set()         # personnalisations que le Pi n'a pas (cles en minuscules), d'apres le Pi lui-meme : voir _pi_check
         self._pi_busy = 0            # envois au Pi en cours : le controle attend leur fin
         self._pi_stop = None         # threading.Event de l'envoi groupe en cours (None : aucun)
+        self._pi_queue = []          # envois en attente de la fin de celui en cours : un seul envoi au Pi a la fois (voir _queue_push)
         self._save_lock = threading.Lock()   # store enregistre aussi pendant un long envoi (thread de fond)
         self._pi_check_token = 0
         self._pi_idx = None          # (ip, systeme, n logos hors index, le Pi sait-il completer seul ?, index illisible ?) : voir _pi_index_check
@@ -918,7 +919,7 @@ class CustomLogosTab(_Base):
         Redemarre (jeton) a chaque changement de cible / de liste ; le toolkit reste utilisable pendant ce temps (aperçus : voir _ensure_logo)."""
         self._bg_token = getattr(self, "_bg_token", 0) + 1
         token = self._bg_token
-        if not (self.pi_ip and self._pi_lists and self.sd_root):
+        if not (self.pi_ip and self._pi_lists and self.sd_root) or self._pi_busy:
             return
         ip, root, lists = self.pi_ip, self.sd_root, dict(self._pi_lists)
         first = self.system if self.system in lists else None
@@ -972,7 +973,7 @@ class CustomLogosTab(_Base):
     def _ensure_logo(self, r):
         """Ligne « OK » dont le logo est sur le Pi (liste /logos-list) mais pas encore dans le miroir : on le recupere TOUT DE SUITE (apercu au survol / a la selection), sans attendre le
         remplissage de fond."""
-        if not (r and self.pi_ip and not r.get("path") and r.get("state") == "ok"):
+        if not (r and self.pi_ip and not r.get("path") and r.get("state") == "ok") or self._pi_busy:
             return
         lst = self._pi_lists.get(r["system"])
         stem = r["stem"]
@@ -1065,7 +1066,7 @@ class CustomLogosTab(_Base):
             games, source = gl_games, "gl"
         else:
             games, source = (cl.games_from_sd(self.sd_root, system) if self.sd_root else []), "sd"
-        if (self.pi_ip and sync and system != ALL and system not in self._pi_synced and system in self.sd_systems      # jamais de lecture d'un systeme que le Pi n'a pas (des milliers de requetes pour rien)
+        if (self.pi_ip and sync and not self._pi_busy and system != ALL and system not in self._pi_synced and system in self.sd_systems      # jamais de lecture d'un systeme que le Pi n'a pas (des milliers de requetes pour rien)
                 and not self._pi_lists.get(system)):
             # SANS la liste du demon (< 3.91) : lecture jeu par jeu AVANT l'affichage (bloquant, plusieurs secondes). AVEC la liste (>= 3.91) : l'etat vient de la liste, les apercus sont
             # recuperes au survol (_ensure_logo) et par le remplissage de fond (_bg_fill_start) : la liste s'affiche tout de suite.
@@ -1311,6 +1312,8 @@ class CustomLogosTab(_Base):
         idx = self._pi_idx
         if not idx:
             return
+        if self._pi_busy:
+            return messagebox.showinfo(self.t("pi_title"), self.t("pi_running"), parent=self.parent)
         ip, system = idx[0], idx[1]
         keys = [it.get("key", "") for it in self.store["items"]] if system == ALL else [r["key"] for r in self.rows]
         games = [tuple(k.split("/", 1)) for k in keys if "/" in k]
@@ -2292,6 +2295,7 @@ class CustomLogosTab(_Base):
             if it is not None:
                 menu.entryconfigure(idx, label=self._tool_label(it[0]))
             idx += 1
+        self._pi_send_menu_state()
 
     def _on_restore(self):
         """REMISE EN ETAT de mes logos (a lancer apres un scrape / une mise a jour / un Mode 1 qui a ecrase les logos, ou apres une panne reseau) :
@@ -2353,15 +2357,47 @@ class CustomLogosTab(_Base):
 
     def _on_stop_pi(self):
         if self._pi_stop is not None:
+            self._pi_queue.clear()          # « Arreter » arrete tout, envois en attente compris
             self._pi_stop.set()
             self.status_lbl.config(text=self.t("pi_stopping"))
 
-    def _start_push(self, ip, keys):
-        """Envoi groupe en fond, avec progression et bouton d'arret. Le store et le miroir sont ceux du DEBUT de l'envoi, meme si la cible change entre-temps."""
-        store, root, stop, last = self.store, self.sd_root, threading.Event(), [0.0]
+    def _queue_push(self, ip, keys, quiet):
+        """Tout envoi au Pi passe ici (bouton et envoi automatique apres une ecriture) : jamais deux a la fois (le Pi plantait sous les requetes simultanees). Un envoi demande pendant un
+        autre attend son tour ; les demandes pour le meme Pi et la meme liste sont fusionnees (keys=None : tout)."""
+        job = {"ip": ip, "store": self.store, "root": self.sd_root, "keys": None if keys is None else set(keys), "quiet": quiet}
+        if self._pi_stop is None:
+            return self._start_push(job)
+        for other in self._pi_queue:
+            if other["ip"] == ip and other["store"] is job["store"] and other["root"] == job["root"]:
+                other["keys"] = None if other["keys"] is None or job["keys"] is None else other["keys"] | job["keys"]
+                other["quiet"] = other["quiet"] and quiet
+                break
+        else:
+            self._pi_queue.append(job)
+        self._log(f"Envoi au Pi {ip} mis en attente : un envoi est deja en cours")
+
+    def _pi_send_menu_state(self):
+        """Grise « renvoyer au Pi » du menu Outils pendant un envoi."""
+        menu = getattr(self, "tools_menu", None)
+        if menu is None:
+            return
+        for idx, it in enumerate(self._tools):
+            if it is not None and it[0] == "restore":
+                busy = self._pi_stop is not None and self.src_mode.get() == "pi"
+                menu.entryconfigure(idx, state="disabled" if busy else "normal")
+
+    def _start_push(self, job):
+        """Envoi groupe en fond, avec progression et bouton d'arret. Le store et le miroir sont ceux de la DEMANDE, meme si la cible change entre-temps."""
+        ip, store, root, quiet = job["ip"], job["store"], job["root"], job["quiet"]
+        keys = None if job["keys"] is None else list(job["keys"])
+        stop, last = threading.Event(), [0.0]
         self._pi_stop = stop
         self._pi_busy += 1
+        self._bg_token = getattr(self, "_bg_token", 0) + 1      # le remplissage de fond s'arrete pendant l'envoi (repris a la fin)
+        self.source_lbl.config(text="")
+        self.status_lbl.config(text=self.t("pi_pushing", ip=ip))
         self.stop_pi_btn.pack(side="left", padx=(0, 8), before=self.status_lbl)
+        self._pi_send_menu_state()
 
         def show(n, total, key):
             if self._pi_stop is stop and not stop.is_set():
@@ -2386,7 +2422,17 @@ class CustomLogosTab(_Base):
                 self._save_stores(store, root)   # meme apres une erreur : garde les originaux deja lus sur le Pi
             except Exception as e:   # noqa: BLE001
                 self._log(self.t("err", err=e))
-            self._pi_pushed(ip, rep, err)
+            cut = stop.is_set() or err is not None or bool(rep and (rep.get("aborted") or rep.get("stopped")))
+            if cut and self._pi_queue:
+                self._log(f"{len(self._pi_queue)} envoi(s) en attente abandonne(s) : relancez l'envoi")
+                self._pi_queue.clear()
+            if self._pi_queue:
+                self._start_push(self._pi_queue.pop(0))     # avant le message de fin : une fenetre ouverte ne doit pas retarder la suite
+            self._pi_send_menu_state()
+            self._pi_pushed(ip, rep, err, quiet=quiet)
+            if self._pi_stop is None:
+                self._bg_fill_start()
+                self._pi_check()
         self.bg_run(self.parent, lambda: pil.push_store(ip, store, keys=keys, log=self._log, progress_cb=progress, mirror=root, stop=stop, checkpoint=checkpoint), done)
 
     def _on_send_pi(self, keys=None):
@@ -2423,26 +2469,17 @@ class CustomLogosTab(_Base):
                 self.send_pi_btn.config(state="normal")
                 self.status_lbl.config(text="")
                 return
-            if self._pi_stop is not None:        # deux clics pendant la recherche du Pi
-                return
+            if self._pi_stop is not None:        # deux clics pendant la recherche du Pi, ou envoi automatique parti entre-temps
+                return messagebox.showinfo(self.t("pi_title"), self.t("pi_running"), parent=self.parent)
             self.status_lbl.config(text=self.t("loading"))
-            self._start_push(ip, keys)
+            self._queue_push(ip, keys, quiet=False)
         self.bg_run(self.parent, self._find_pi, found)
 
     def _pi_after_write(self, keys=None):
         """Quand le Pi est la source : ce qui vient d'etre ecrit dans le miroir part aussitot vers le Pi (empreinte comparee : seul ce qui differe est envoye). Sans effet avec une carte SD."""
         if not (self.pi_ip and self.store_ok):
             return
-        ip = self.pi_ip
-        self.status_lbl.config(text=self.t("pi_pushing", ip=ip))
-        mirror = self.sd_root
-        self._pi_busy += 1
-
-        def pushed(r, e):
-            self._pi_busy -= 1
-            self._pi_pushed(ip, r, e, quiet=True)
-            self._pi_check()
-        self.bg_run(self.parent, lambda: pil.push_store(ip, self.store, keys=keys, log=self._log, mirror=mirror), pushed)
+        self._queue_push(self.pi_ip, keys, quiet=True)
 
     def _pi_pushed(self, ip, rep, err, quiet=False):
         """Fin d'un envoi au Pi. quiet : pas de boite de dialogue quand tout va bien (envoi automatique apres une ecriture)."""
