@@ -489,13 +489,6 @@ class CustomLogosTab(_Base):
         self.stats_lbl = tk.Label(bar, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8))
         self.stats_lbl.pack(side="right")
 
-        self.avail_bar = tk.Frame(p, bg=AVAIL_BG, highlightthickness=1, highlightbackground=AVAIL_EDGE)      # affiche seulement s'il y a des logos a proposer (voir _update_avail_bar)
-        self.avail_lbl = tk.Label(self.avail_bar, text="", bg=AVAIL_BG, fg="#000000", font=("TkDefaultFont", 8), anchor="w")
-        self.avail_lbl.pack(side="left", padx=6, pady=2)
-        self.avail_btn = tk.Button(self.avail_bar, text="", bg=AVAIL_BTN, fg="#000000", activebackground=AVAIL_BTN, padx=8, pady=0, font=("TkDefaultFont", 8), command=self._on_avail)
-        self.avail_btn.pack(side="right", padx=6, pady=1)
-        self.avail_lbl._fixed_theme_colors = (AVAIL_BG, "#000000")      # bandeau lilas : exempte du recoloriage du theme (RecalBoxDMD_themes._walk_and_apply)
-        self.avail_btn._fixed_theme_colors = (AVAIL_BTN, "#000000")
         body = tk.Frame(p, bg=self.bg)
         body.pack(fill="both", expand=True, padx=10, pady=2)
         self._body = body
@@ -503,8 +496,25 @@ class CustomLogosTab(_Base):
         left = tk.Frame(body, bg=self.bg)           # la liste prend toute la hauteur : les boutons d'action sont avec l'apercu, a droite
         left.pack(side="left", fill="both", expand=True)
         left._no_bg_slice = True
+        # trois bandeaux independants, empiles (jamais l'un a la place de l'autre), affiches seulement s'ils ont quelque chose a dire : voir _update_avail_bar.
+        # Au-dessus de la LISTE seulement : sur toute la largeur ils poussaient les boutons d'action de la colonne de droite hors de la fenetre.
+        def make_bar(command):
+            bar_ = tk.Frame(left, bg=AVAIL_BG, highlightthickness=1, highlightbackground=AVAIL_EDGE)
+            btn = tk.Button(bar_, text="", bg=AVAIL_BTN, fg="#000000", activebackground=AVAIL_BTN, padx=8, pady=0, font=("TkDefaultFont", 8), command=command)
+            btn.pack(side="right", padx=6, pady=1)      # pose en premier : le bouton n'est jamais rogne, c'est le texte qui passe a la ligne
+            lbl = tk.Label(bar_, text="", bg=AVAIL_BG, fg="#000000", font=("TkDefaultFont", 8), anchor="w", justify="left")
+            lbl.pack(side="left", fill="x", expand=True, padx=6, pady=2)
+            lbl.bind("<Configure>", lambda ev: ev.widget.configure(wraplength=max(100, ev.width - 8)))
+            lbl._fixed_theme_colors = (AVAIL_BG, "#000000")      # bandeau lilas : exempte du recoloriage du theme (RecalBoxDMD_themes._walk_and_apply)
+            btn._fixed_theme_colors = (AVAIL_BTN, "#000000")
+            return bar_, lbl, btn
+
+        self.pioff_bar, self.pioff_lbl, self.pioff_btn = make_bar(self._on_send_missing)     # logos personnalises que le Pi n'a pas
+        self.idx_bar, self.idx_lbl, self.idx_btn = make_bar(self._on_index_fix)              # logos absents de l'index du Pi
+        self.avail_bar, self.avail_lbl, self.avail_btn = make_bar(self._on_avail)            # logos disponibles sur la Recalbox
         treebox = tk.Frame(left, bg=self.bg)
         treebox.pack(side="top", fill="both", expand=True)
+        self._treebox = treebox
         self.tree = ttk.Treeview(treebox, columns=("name", "state"), show="headings", height=7, selectmode="extended")
         self.tree.heading("name", text=self.t("col_name"))
         self.tree.heading("state", text=self.t("col_state"))
@@ -1431,28 +1441,27 @@ class CustomLogosTab(_Base):
         self.stats_lbl.config(text=self.t("stats", shown=shown, custom=counts["custom"], missing=counts["missing"], dark=counts["dark"], card=counts["card"], avail=counts["avail"]) if self.rows else "")
 
     def _update_avail_bar(self, n):
-        """Bandeau de comparaison avec la Recalbox : visible seulement s'il y a des jeux de la SD (carte texte / sans visuel) dont la Recalbox possede un logo."""
+        """Bandeaux au-dessus de la liste, empiles dans un ordre fixe : absents du Pi, index du Pi, logos disponibles sur la Recalbox (jeux de la SD en carte texte / sans visuel dont elle possede un logo)."""
+        shown = []
         off = sum(1 for r in self.rows if self._is_pi_off(r))
-        if off:                      # prioritaire sur la comparaison avec la Recalbox : un seul bandeau a la fois (hauteur utile de l'onglet)
-            self.avail_lbl.config(text=self.t("pi_off_bar", n=off))
-            self.avail_btn.config(text=self.t("pi_off_btn"), command=self._on_send_missing)
-            if not self.avail_bar.winfo_ismapped():
-                self.avail_bar.pack(fill="x", padx=10, pady=(2, 0), before=self._body)
-        elif self._pi_idx and self.pi_ip == self._pi_idx[0] and self.system == self._pi_idx[1]:
+        if off:
+            self.pioff_lbl.config(text=self.t("pi_off_bar", n=off))
+            self.pioff_btn.config(text=self.t("pi_off_btn"))
+            shown.append(self.pioff_bar)
+        if self._pi_idx and self.pi_ip == self._pi_idx[0] and self.system == self._pi_idx[1]:
             _ip, _sys, miss, can_fix, ko = self._pi_idx
-            self.avail_lbl.config(text=self.t("idx_bar_ko") if ko else self.t("idx_bar", n=miss))
+            self.idx_lbl.config(text=self.t("idx_bar_ko") if ko else self.t("idx_bar", n=miss))
             fix = can_fix and not ko
-            self.avail_btn.config(text=self.t("idx_fix_btn" if fix else "idx_m6_btn"), command=self._on_index_fix if fix else self._on_index_mode6)
-            if not self.avail_bar.winfo_ismapped():
-                self.avail_bar.pack(fill="x", padx=10, pady=(2, 0), before=self._body)
-        elif n and self.sd_root and self.rows:
-            self.avail_btn.config(command=self._on_avail)
+            self.idx_btn.config(text=self.t("idx_fix_btn" if fix else "idx_m6_btn"), command=self._on_index_fix if fix else self._on_index_mode6)
+            shown.append(self.idx_bar)
+        if n and self.sd_root and self.rows:
             self.avail_lbl.config(text=self.t("av_bar", n=n))
             self.avail_btn.config(text=self.t("av_btn"))
-            if not self.avail_bar.winfo_ismapped():
-                self.avail_bar.pack(fill="x", padx=10, pady=(2, 0), before=self._body)
-        else:
-            self.avail_bar.pack_forget()
+            shown.append(self.avail_bar)
+        for bar_ in (self.pioff_bar, self.idx_bar, self.avail_bar):     # tout retirer puis reposer : l'ordre reste le meme quel que soit le bandeau apparu en dernier
+            bar_.pack_forget()
+        for bar_ in shown:
+            bar_.pack(side="top", fill="x", pady=(0, 2), before=self._treebox)
 
     def _on_avail(self):
         if not (self.sd_root and self.store_ok):

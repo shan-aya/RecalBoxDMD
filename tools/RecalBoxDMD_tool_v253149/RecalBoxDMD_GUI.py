@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v216
+# Version actuelle : v217
 #
+# v217 - 2026-12-27 - safe-modify - build 253149 : Personnalisation, les bandeaux (absents du Pi, index du Pi, logos disponibles) s'empilent au lieu de se remplacer (voir RecalBoxDMD_custom_logos_gui.py). Scope: toolkit
 # v216 - 2026-12-27 - safe-modify - build 253149 : installation ESP32 = FLASH DU FIRMWARE PAR USB EN 1re ETAPE (RecalBoxDMD_flash / _flash_gui), puis ecran bloquant « mettez la carte microSD dans ce PC »,
 #   la question de la carte remonte juste apres ; « Passer » possible ; parcours Raspberry Pi inchange. Scope: toolkit
 # v215 - 2026-12-27 - safe-modify - build 253148 : meme code que 253146, numero au-dessus de la stable 253147. Scope: toolkit
