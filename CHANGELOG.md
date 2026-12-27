@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Toolkit 253154 (alpha): updating a Pi whose content has its own partition
+
+- "Update my installation", the cache tool, the Pi card check and Mode 17 now read the content folder configured on the Pi (/media/dmd for instance) instead of assuming /opt/recalboxdmd/sd ("no systems folder" error).
+
 ## 2026-12-27 — Toolkit 253153 (alpha): only the imported logos are sent
 
 - After a folder import, a shared pack, text cards or a restored backup, only the logos just written are sent to the Pi (the whole list was checked one by one). "Send again to the Pi" in the Tools menu still checks everything.

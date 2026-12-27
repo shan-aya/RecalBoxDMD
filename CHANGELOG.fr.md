@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Boîte à outils 253154 (alpha) : mise à jour d'un Pi dont le contenu est sur sa propre partition
+
+- « Mettre à jour mon installation », l'outil de cache, la vérification de la carte du Pi et le Mode 17 lisent le dossier de contenu configuré sur le Pi (/media/dmd par exemple) au lieu de supposer /opt/recalboxdmd/sd (erreur « pas de dossier systems »).
+
 ## 2026-12-27 — Boîte à outils 253153 (alpha) : seuls les logos importés partent au Pi
 
 - Après un import de dossier, un paquet partagé, des cartes texte ou une sauvegarde restaurée, seuls les logos qui viennent d'être écrits partent au Pi (toute la liste était contrôlée un par un). « Renvoyer au Pi » dans le menu Outils vérifie toujours tout.

@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Caja de herramientas 253154 (alpha): actualizar una Pi cuyo contenido está en su propia partición
+
+- «Actualizar mi instalación», la herramienta de caché, la comprobación de la tarjeta de la Pi y el Modo 17 leen la carpeta de contenido configurada en la Pi (por ejemplo /media/dmd) en lugar de suponer /opt/recalboxdmd/sd (error «no hay carpeta systems»).
+
 ## 2026-12-27 — Caja de herramientas 253153 (alpha): solo se envían los logos importados
 
 - Tras importar una carpeta, un paquete compartido, tarjetas de texto o una copia de seguridad, solo se envían a la Pi los logos recién escritos (antes se comprobaba toda la lista uno por uno). «Reenviar a la Pi», en el menú Herramientas, sigue comprobándolo todo.
