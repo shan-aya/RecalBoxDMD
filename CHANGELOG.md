@@ -10,6 +10,17 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Toolkit 253152 (alpha): one send to the Pi at a time
+
+- Personalisation: two sends can no longer run at once; a send requested during another one (second folder import, for instance) waits and then starts by itself.
+- The automatic send after an import now shows its progress and the "Stop sending" button.
+- During a send, the checks and the background logo loading on the Pi are paused.
+
+## 2026-12-27 — Raspberry Pi 4.26 (alpha): crash while sending logos
+
+- The Pi program could crash (SEGV) and restart while many logos were being sent: fixed (unprotected folder cache shared between simultaneous requests).
+- The Wi-Fi configuration page no longer sends the password back; an empty field keeps the current one for the same network.
+
 ## 2026-12-27 — Toolkit 253151 (alpha)
 
 - Same content as 253149, renumbered above the stable 253150.

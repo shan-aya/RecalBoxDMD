@@ -10,6 +10,17 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Caja de herramientas 253152 (alpha): un solo envío a la Pi a la vez
+
+- Personalización: ya no pueden ejecutarse dos envíos a la vez; un envío pedido durante otro (por ejemplo, una segunda importación de carpeta) espera y luego arranca solo.
+- El envío automático tras una importación muestra ahora su progreso y el botón «Detener el envío».
+- Durante un envío, las comprobaciones y la carga de logos en segundo plano de la Pi quedan en pausa.
+
+## 2026-12-27 — Raspberry Pi 4.26 (alpha): fallo al enviar logos
+
+- El programa de la Pi podía fallar (SEGV) y reiniciarse al enviar muchos logos: corregido (caché de carpetas compartida sin protección entre peticiones simultáneas).
+- La página de configuración Wi-Fi ya no devuelve la contraseña; si el campo queda vacío, se conserva la de la misma red.
+
 ## 2026-12-27 — Caja de herramientas 253151 (alpha)
 
 - Mismo contenido que la 253149, con un número superior a la estable 253150.

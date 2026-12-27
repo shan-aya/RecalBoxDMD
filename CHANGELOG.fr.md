@@ -10,6 +10,17 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Boîte à outils 253152 (alpha) : un seul envoi au Pi à la fois
+
+- Personnalisation : deux envois ne peuvent plus tourner en même temps ; un envoi demandé pendant un autre (second import de dossier, par exemple) attend puis part tout seul.
+- L'envoi automatique après un import affiche maintenant sa progression et le bouton « Arrêter l'envoi ».
+- Pendant un envoi, les contrôles et le chargement des logos en arrière-plan sur le Pi sont suspendus.
+
+## 2026-12-27 — Raspberry Pi 4.26 (alpha) : plantage pendant l'envoi de logos
+
+- Le programme du Pi pouvait planter (SEGV) et redémarrer pendant l'envoi de nombreux logos : corrigé (cache des dossiers partagé sans protection entre requêtes simultanées).
+- La page de configuration Wi-Fi ne renvoie plus le mot de passe ; champ vide = mot de passe conservé pour le même réseau.
+
 ## 2026-12-27 — Boîte à outils 253151 (alpha)
 
 - Même contenu que la 253149, renumérotée au-dessus de la stable 253150.
