@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-27 — Caja de herramientas 253153 (alpha): solo se envían los logos importados
+
+- Tras importar una carpeta, un paquete compartido, tarjetas de texto o una copia de seguridad, solo se envían a la Pi los logos recién escritos (antes se comprobaba toda la lista uno por uno). «Reenviar a la Pi», en el menú Herramientas, sigue comprobándolo todo.
+
 ## 2026-12-27 — Firmware 4.60 (alpha): la contraseña Wi-Fi ya no se devuelve
 
 - La página web de configuración ya no devuelve la contraseña Wi-Fi al navegador.

@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-27 — Boîte à outils 253153 (alpha) : seuls les logos importés partent au Pi
+
+- Après un import de dossier, un paquet partagé, des cartes texte ou une sauvegarde restaurée, seuls les logos qui viennent d'être écrits partent au Pi (toute la liste était contrôlée un par un). « Renvoyer au Pi » dans le menu Outils vérifie toujours tout.
+
 ## 2026-12-27 — Firmware 4.60 (alpha) : le mot de passe Wi-Fi n'est plus renvoyé
 
 - La page web de configuration ne renvoie plus le mot de passe Wi-Fi au navigateur.

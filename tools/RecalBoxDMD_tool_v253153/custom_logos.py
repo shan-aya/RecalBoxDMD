@@ -1314,6 +1314,7 @@ def import_batch(sd_root, store: dict, matched: list, mode: str = "pixel", bg=(0
         apply_store(sd_root, store, keys=keys, log=log)
         if dropped_any:
             _rebuild_cache(sd_root)
+    res["keys"] = keys          # cles reellement ecrites : seul ce lot part vers le Pi
     return res
 
 
@@ -1483,6 +1484,7 @@ def restore_backup(sd_root, store: dict, items: list, log=print) -> dict:
         res["restored"] += 1
     if keys:
         apply_store(sd_root, store, keys=keys, log=log)
+    res["keys"] = keys          # cles reellement ecrites : seul ce lot part vers le Pi
     return res
 
 
@@ -1504,6 +1506,7 @@ def import_pack(sd_root, store: dict, items: list, overwrite: bool = False, log=
         apply_store(sd_root, store, keys=keys, log=log)
         if dropped_any:
             _rebuild_cache(sd_root)
+    res["keys"] = keys          # cles reellement ecrites : seul ce lot part vers le Pi
     return res
 
 
@@ -1551,6 +1554,7 @@ def import_cards(sd_root, store: dict, rows: list, states=("missing",), dark_key
         apply_store(sd_root, store, keys=keys, log=log)
         if dropped_any:
             _rebuild_cache(sd_root)
+    res["keys"] = keys          # cles reellement ecrites : seul ce lot part vers le Pi
     return res
 
 

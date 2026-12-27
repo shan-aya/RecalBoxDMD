@@ -2017,7 +2017,7 @@ class CustomLogosTab(_Base):
         self._log(msg)
         for k, err in res["errors"]:
             self._log(f"  {k} : {err}")
-        self._pi_after_write()
+        self._pi_after_write(res["keys"])
         self._load_system(self.system, note=False)
 
     def _on_browse(self):
@@ -2177,7 +2177,7 @@ class CustomLogosTab(_Base):
             self._log(f"  {name} : {err}")
         if res["dark"]:
             self._log(self.t("batch_dark", keys=", ".join(res["dark"][:20])))
-        self._pi_after_write()
+        self._pi_after_write(res["keys"])
         self._load_system(self.system, note=False)
         if review:
             BatchReviewWindow(self, review, {r["key"] for _p, r in plan["matched"]}, rows)
@@ -2222,7 +2222,7 @@ class CustomLogosTab(_Base):
         msg = self.t("pack_done", a=res["added"], r=res["replaced"], s=len(res["skipped"]))
         self.status_lbl.config(text=msg)
         self._log(msg)
-        self._pi_after_write()
+        self._pi_after_write(res["keys"])
         if self.system:
             self._load_system(self.system, note=False)
 
@@ -2275,7 +2275,7 @@ class CustomLogosTab(_Base):
             msg = self.t("backup_restored", n=res["restored"], r=res["replaced"])
             self.status_lbl.config(text=msg)
             self._log(msg)
-            self._pi_after_write()
+            self._pi_after_write(res["keys"])
             if self.system:
                 self._load_system(self.system, note=False)
         self.bg_run(self.parent, lambda: cl.restore_backup(self.sd_root, self.store, items, log=self._log), done)
@@ -2477,7 +2477,7 @@ class CustomLogosTab(_Base):
 
     def _pi_after_write(self, keys=None):
         """Quand le Pi est la source : ce qui vient d'etre ecrit dans le miroir part aussitot vers le Pi (empreinte comparee : seul ce qui differe est envoye). Sans effet avec une carte SD."""
-        if not (self.pi_ip and self.store_ok):
+        if not (self.pi_ip and self.store_ok) or (keys is not None and not keys):      # liste vide : rien n'a ete ecrit
             return
         self._queue_push(self.pi_ip, keys, quiet=True)
 
@@ -3532,7 +3532,7 @@ class BatchReviewWindow(_Base):
         left = [p.name for i, (p, _c) in enumerate(self.review) if i not in self.choice]
         if left:
             tab._log(tab.t("rv_left", n=len(left), names=", ".join(left[:20])))
-        tab._pi_after_write()
+        tab._pi_after_write(res["keys"])
         tab._load_system(tab.system, note=False)
         self.win.destroy()
 

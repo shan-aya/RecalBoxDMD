@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-27 — Toolkit 253153 (alpha): only the imported logos are sent
+
+- After a folder import, a shared pack, text cards or a restored backup, only the logos just written are sent to the Pi (the whole list was checked one by one). "Send again to the Pi" in the Tools menu still checks everything.
+
 ## 2026-12-27 — Firmware 4.60 (alpha): Wi-Fi password no longer sent back
 
 - The web configuration page no longer sends the Wi-Fi password back to the browser.
