@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""RecalBoxDMD_mode1_home.py -- v1 (2026-11-29) : page d'ACCUEIL de l'onglet Installation (refonte guidee pour le neophyte).
+"""RecalBoxDMD_mode1_home.py -- v2 (2026-12-25) : etape « firmware par USB » et cable USB annonces pour l'ESP32 (flash dans l'installation). v1 (2026-11-29) : page d'ACCUEIL de l'onglet Installation (refonte guidee pour le neophyte).
 
 Un cadre pose sur l'onglet (comme le panneau guide du Mode 1) qui remplace, tant que rien n'est lance : le libelle « Mode 1 », les deux pastilles de page, les boutons
 Demarrer / Quitter et le cadre « Details du mode selectionne ». Trois gestes : choisir sa situation (deux cartes : Avec / Sans Recalbox), voir ce que fait l'installation
@@ -39,6 +39,7 @@ T = {
         "pi_none_d": "Insérez une carte de 16 Go ou plus : elle sera effacée et préparée pour vous.",
         "sd_found": "Carte microSD du DMD détectée", "sd_none": "Carte microSD du DMD non détectée", "sd_none_d": "Insérez-la dans ce PC : elle est lue et complétée, jamais effacée.",
         "wait": "Recherche en cours…",
+        "flash_step": ("J'installe le firmware du DMD", "par le câble USB, puis la carte microSD dans ce PC", "≈ 2 min"), "usb_need": "Câble USB de données", "usb_need_d": "Sert uniquement au firmware. Le contenu passe par la carte microSD.",
         "rb_steps": [("Je lis votre Recalbox", "la liste de vos jeux et de leurs logos", "≈ 3 min"), ("Je prépare les images du DMD", "converties à la taille de l'écran", "≈ 4 min"),
                      ("J'installe les réglages et les extras", "scripts Recalbox, thèmes, animations, GIF", "≈ 2 min")],
         "norb_steps": [("Je règle le DMD", "langue, Wi-Fi, premier démarrage", "≈ 1 min"), ("J'ajoute les extras", "animations de démarrage, citations, pack de GIF", "≈ 2 min")],
@@ -62,6 +63,7 @@ T = {
         "pi_none_d": "Insert a 16 GB or larger card: it will be erased and prepared for you.",
         "sd_found": "DMD microSD card detected", "sd_none": "DMD microSD card not detected", "sd_none_d": "Insert it in this PC: it is read and completed, never erased.",
         "wait": "Searching…",
+        "flash_step": ("I install the DMD firmware", "over the USB cable, then the microSD card in this PC", "≈ 2 min"), "usb_need": "USB data cable", "usb_need_d": "For the firmware only. The content goes through the microSD card.",
         "rb_steps": [("I read your Recalbox", "the list of your games and their logos", "≈ 3 min"), ("I prepare the DMD images", "converted to the screen size", "≈ 4 min"),
                      ("I install the settings and extras", "Recalbox scripts, themes, animations, GIFs", "≈ 2 min")],
         "norb_steps": [("I set up the DMD", "language, Wi-Fi, first start", "≈ 1 min"), ("I add the extras", "boot animations, quotes, GIF pack", "≈ 2 min")],
@@ -85,6 +87,7 @@ T = {
         "pi_none_d": "Inserte una tarjeta de 16 GB o más: se borrará y se preparará por usted.",
         "sd_found": "Tarjeta microSD del DMD detectada", "sd_none": "Tarjeta microSD del DMD no detectada", "sd_none_d": "Insértela en este PC: se lee y se completa, nunca se borra.",
         "wait": "Buscando…",
+        "flash_step": ("Instalo el firmware del DMD", "por el cable USB, después la tarjeta microSD en este PC", "≈ 2 min"), "usb_need": "Cable USB de datos", "usb_need_d": "Solo para el firmware. El contenido pasa por la tarjeta microSD.",
         "rb_steps": [("Leo su Recalbox", "la lista de sus juegos y sus logos", "≈ 3 min"), ("Preparo las imágenes del DMD", "convertidas al tamaño de la pantalla", "≈ 4 min"),
                      ("Instalo los ajustes y extras", "scripts de Recalbox, temas, animaciones, GIF", "≈ 2 min")],
         "norb_steps": [("Configuro el DMD", "idioma, Wi-Fi, primer arranque", "≈ 1 min"), ("Añado los extras", "animaciones de arranque, citas, pack de GIF", "≈ 2 min")],
@@ -226,6 +229,7 @@ class Mode1Home:
     def _tick(self):
         try:
             if self._should_show():
+                self.gui._mode1_usb_done, self.gui._mode1_early_card = False, None      # v2 : nouveau lancement = flash (ou « Passer ») et carte redemandes
                 self.gui._home_target_chosen = False       # l'accueil est de retour : le choix de l'appareil se refera ici (il reste valable tant qu'on ne revient pas a l'accueil, y compris apres un detour par l'onglet Playlist)
                 col = self._colors()
                 sig = (self._norb(), self._pi(), tuple(sorted(col.items())), self._t()["go"], self._tech_open, repr(self.pre))
@@ -358,7 +362,7 @@ class Mode1Home:
 
     def _steps(self, t):
         pi = self._pi()
-        return list(t["norb_steps"] if self._norb() else t["rb_steps"]) + [t["last_pi"] if pi else t["last_esp"]]
+        return ([] if pi else [t["flash_step"]]) + list(t["norb_steps"] if self._norb() else t["rb_steps"]) + [t["last_pi"] if pi else t["last_esp"]]
 
     def _render(self, c):
         t = self._t()
@@ -447,6 +451,8 @@ class Mode1Home:
             else:
                 missing = True
                 self._chip(b3, "no", t["rb_none"], t["rb_none_d"], c)
+        if not pi:
+            self._chip(b3, "info", t["usb_need"], t["usb_need_d"], c)
         self._chip(b3, "info", t["pi_need"] if pi else t["esp_need"], t["pi_need_d"] if pi else t["esp_need_d"], c)
         rl = tk.Frame(b3, bg=c["panel"])
         rl.pack(fill="x")

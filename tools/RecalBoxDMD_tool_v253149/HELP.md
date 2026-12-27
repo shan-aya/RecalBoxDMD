@@ -93,6 +93,8 @@ A **coloured badge**, at the right of the tab row, shows the device you are aimi
 
 ## 4. First run — the easy way (Mode 1)
 
+**ESP32 DMD: firmware first.** The installation starts with the **firmware**: connect the DMD to the PC with a USB **data** cable, then **Install the firmware** (or **Skip** if it is already installed). The first time, the toolkit downloads Espressif's official flashing tool (about 61 MB). After that **the USB cable is no longer used**: unplug the DMD, remove its microSD card and put it in the PC. Images, settings and GIFs go through that card only. Later updates go over Wi-Fi (Mode 14); the cable is only needed again for a firmware that is too old or a DMD that no longer starts. The Raspberry Pi is not concerned.
+
 1. Open the **Installation** tab. The home page asks two things:
    - **Your setup** — two cards: **With a Recalbox** (the DMD also shows the logos and info of your Recalbox) or **Without Recalbox** (GIFs, clock and widgets, on its own);
    - **Your device** — **ESP32 DMD** (a microSD card you will slide into the DMD) or **Raspberry Pi** (a card prepared for the Pi). This is the only switch: the target pill follows your choice.

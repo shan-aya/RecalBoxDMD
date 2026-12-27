@@ -72,6 +72,7 @@ import RecalBoxDMD_prefs
 import RecalBoxDMD_pi
 import RecalBoxDMD_pi_gui   # noqa: F401  (Modes 16 / 17 : importe ici pour que PyInstaller l'embarque)
 import RecalBoxDMD_diag_gui   # noqa: F401  (onglet Diagnostic : importe ici pour que PyInstaller l'embarque)
+import RecalBoxDMD_flash_gui   # noqa: F401  (flash USB du firmware en 1re etape de l'installation : importe ici pour que PyInstaller l'embarque, avec RecalBoxDMD_flash)
 import RecalBoxDMD_diag_report   # noqa: F401  (rapport texte / HTML de l'onglet Diagnostic)
 import fat32_format   # noqa: F401  (formatage FAT32 de la carte SD : importe ici pour que PyInstaller l'embarque)
 import dgc_mark   # noqa: F401  (filigrane invisible DGC : importe ici pour que PyInstaller l'embarque)

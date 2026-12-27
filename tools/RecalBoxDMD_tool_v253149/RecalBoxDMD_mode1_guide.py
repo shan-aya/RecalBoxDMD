@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v5
+# Version actuelle : v6
 #
+# v6 - 2026-12-25 - safe-modify - ESP32 : questions « Firmware du DMD » puis « Carte microSD » en tete de liste (flash USB en 1re etape, GUI v212). Raspberry Pi inchange.
 # v5 - 2026-12-14 - safe-modify - Ecran de fin : la mention « (ignore) » des etapes sautees n'existait qu'en francais ; ajoutee en anglais et en espagnol.
 # v4 - 2026-12-14 - safe-modify - Ecran de fin : le 3e bouton (« Terminer (copier plus tard) ») etait coupe au bord de la carte ; les boutons restent sur une rangee, texte sur deux lignes si la largeur manque ; le recapitulatif passe sur deux colonnes si la hauteur manque (avis « etapes ignorees » : le lien du detail sortait de la carte).
 # v3 - 2026-11-29 - safe-modify - PALIER C : run_inline rattache a la fenetre principale les boites natives (messagebox) ouvertes depuis un dialogue en ligne ; « Un instant… » reste affiche
@@ -27,7 +28,7 @@ T = {
     "fr": {
         "q_of": "Question {i} sur {n}", "cancel": "Annuler l'installation", "wait": "Un instant…", "next_phase": "Ensuite : l'installation ({n} étapes)",
         "wait_playlist": "Ajoutez vos GIF dans l'onglet Playlist. L'installation reprend quand vous cliquez sur « Continuer ».",
-        "q": {"roms": "Vos jeux", "systems": "Systèmes à traiter", "version": "Version de la Recalbox", "target": "Votre appareil", "desclang": "Langue de la description", "wifi": "Wi-Fi du DMD", "recalbox": "Votre Recalbox", "fallback": "Image de secours",
+        "q": {"flash": "Firmware du DMD", "roms": "Vos jeux", "systems": "Systèmes à traiter", "version": "Version de la Recalbox", "target": "Votre appareil", "desclang": "Langue de la description", "wifi": "Wi-Fi du DMD", "recalbox": "Votre Recalbox", "fallback": "Image de secours",
               "themes": "Thèmes de la Recalbox", "card_esp": "Carte microSD du DMD", "card_pi": "Carte du Raspberry Pi", "quotes": "Citations", "pack": "Pack de GIF", "gifs": "Vos GIF perso", "playlists": "Vos playlists"},
         "before": "Déjà fait pendant vos réponses", "pack_done": "Télécharger le pack de GIF", "gifs_done": "Ajouter vos GIF perso et leur playlist",
         "rail": "Installation", "choices": "Vos choix ({n})", "step_of": "Étape {i} sur {n}", "also": "En même temps", "parallel": "en parallèle", "done_meta": "terminé",
@@ -67,7 +68,7 @@ T = {
     "en": {
         "q_of": "Question {i} of {n}", "cancel": "Cancel installation", "wait": "One moment…", "next_phase": "Next: the installation ({n} steps)",
         "wait_playlist": "Add your GIFs in the Playlist tab. The installation resumes when you click “Continue”.",
-        "q": {"roms": "Your games", "systems": "Systems to process", "version": "Recalbox version", "target": "Your device", "desclang": "Description language", "wifi": "DMD Wi-Fi", "recalbox": "Your Recalbox", "fallback": "Fallback image",
+        "q": {"flash": "DMD firmware", "roms": "Your games", "systems": "Systems to process", "version": "Recalbox version", "target": "Your device", "desclang": "Description language", "wifi": "DMD Wi-Fi", "recalbox": "Your Recalbox", "fallback": "Fallback image",
               "themes": "Recalbox themes", "card_esp": "DMD microSD card", "card_pi": "Raspberry Pi card", "quotes": "Quotes", "pack": "GIF pack", "gifs": "Your custom GIFs", "playlists": "Your playlists"},
         "before": "Already done while you answered", "pack_done": "Download the GIF pack", "gifs_done": "Add your custom GIFs and their playlist",
         "rail": "Installation", "choices": "Your choices ({n})", "step_of": "Step {i} of {n}", "also": "At the same time", "parallel": "in parallel", "done_meta": "done",
@@ -107,7 +108,7 @@ T = {
     "es": {
         "q_of": "Pregunta {i} de {n}", "cancel": "Cancelar la instalación", "wait": "Un momento…", "next_phase": "Después: la instalación ({n} pasos)",
         "wait_playlist": "Añade tus GIF en la pestaña Playlist. La instalación continúa cuando pulses «Continuar».",
-        "q": {"roms": "Tus juegos", "systems": "Sistemas a procesar", "version": "Versión de Recalbox", "target": "Tu dispositivo", "desclang": "Idioma de la descripción", "wifi": "Wi-Fi del DMD", "recalbox": "Tu Recalbox", "fallback": "Imagen de reserva",
+        "q": {"flash": "Firmware del DMD", "roms": "Tus juegos", "systems": "Sistemas a procesar", "version": "Versión de Recalbox", "target": "Tu dispositivo", "desclang": "Idioma de la descripción", "wifi": "Wi-Fi del DMD", "recalbox": "Tu Recalbox", "fallback": "Imagen de reserva",
               "themes": "Temas de Recalbox", "card_esp": "Tarjeta microSD del DMD", "card_pi": "Tarjeta de la Raspberry Pi", "quotes": "Citas", "pack": "Pack de GIF", "gifs": "Tus GIF propios", "playlists": "Tus listas"},
         "before": "Ya hecho mientras respondías", "pack_done": "Descargar el pack de GIF", "gifs_done": "Añadir tus GIF propios y su lista",
         "rail": "Instalación", "choices": "Tus elecciones ({n})", "step_of": "Paso {i} de {n}", "also": "Al mismo tiempo", "parallel": "en paralelo", "done_meta": "hecho",
@@ -495,16 +496,22 @@ class Mode1Guide:
         return self.t["q"].get(qid, str(qid))
 
     def _build_qlist(self):
-        q = [] if self.norb else ["roms", "systems", "version"]       # v224 : dossier des jeux, systemes, version Recalbox = les 3 premieres questions (page Avec une Recalbox)
+        q = []
         if not getattr(self.gui, "_home_target_chosen", False):
             q.append("target")          # v225 : appareil deja choisi sur l'accueil -> pas de question
+        if not self.pi:
+            q += ["flash", "card"]      # ESP32 : firmware par USB puis carte microSD AVANT tout le reste (GUI v212)
+        if not self.norb:
+            q += ["roms", "systems", "version"]       # v224 : dossier des jeux, systemes, version Recalbox (page Avec une Recalbox)
         if not self.norb:
             q.append("desclang")
         if not self.pi:
             q.append("wifi")             # Wi-Fi du DMD : cible ESP32 seulement
         if not self.norb:
             q += ["recalbox", "fallback", "themes"]
-        q += ["card", "quotes", "pack", "gifs", "playlists"]
+        if self.pi:
+            q.append("card")
+        q += ["quotes", "pack", "gifs", "playlists"]
         return q
 
     def _order_for(self):

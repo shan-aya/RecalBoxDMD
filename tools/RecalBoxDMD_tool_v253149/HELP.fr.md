@@ -93,6 +93,8 @@ Une **pastille colorée**, à droite de la rangée d'onglets, indique l'appareil
 
 ## 4. Première utilisation — la méthode simple (Mode 1)
 
+**DMD ESP32 : le firmware d'abord.** L'installation commence par le **firmware** : branchez le DMD au PC avec un câble USB **de données**, puis **Installer le firmware** (ou **Passer** s'il est déjà installé). La première fois, la boîte à outils télécharge l'outil de flash officiel d'Espressif (environ 61 Mo). Ensuite **le câble USB ne sert plus** : débranchez le DMD, retirez sa carte microSD et mettez-la dans le PC. Les images, les réglages et les GIF passent uniquement par cette carte. Les mises à jour suivantes se font par Wi-Fi (Mode 14) ; le câble ne ressert que pour un firmware trop ancien ou un DMD qui ne démarre plus. Le Raspberry Pi n'est pas concerné.
+
 1. Ouvrez l'onglet **Installation**. La page d'accueil vous pose deux questions :
    - **Votre situation** — deux cartes : **Avec une Recalbox** (le DMD affiche aussi les logos et les infos de votre Recalbox) ou **Sans Recalbox** (GIF, horloge et widgets, de façon autonome) ;
    - **Votre appareil** — **DMD ESP32** (une carte microSD que vous glisserez dans le DMD) ou **Raspberry Pi** (une carte préparée pour le Pi). C'est le seul aiguillage : la pastille de cible suit votre choix.
