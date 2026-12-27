@@ -14,7 +14,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -178,11 +179,12 @@
   ],
   "top_score": {
    "offset": 401,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE STRING",
    "size": 8,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {
    "cs1942": {
@@ -228,11 +230,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 8,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 8,
@@ -255,11 +258,12 @@
   ],
   "top_score": {
    "offset": 96,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 8,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {
    "cs1943": {
@@ -326,7 +330,8 @@
        "size": 6,
        "charset": "cs1944",
        "ascii_offset": 65,
-       "byte_skip": "even"
+       "byte_skip": "even",
+       "ascii_step": 2
       }
      ]
     }
@@ -760,7 +765,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -792,7 +798,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -920,7 +927,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -992,7 +1000,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "scale": 100
      },
      {
       "rel_offset": 6,
@@ -1000,7 +1009,8 @@
       "id": "STAGE",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -1079,7 +1089,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "scale": 100
      },
      {
       "rel_offset": 7,
@@ -1297,7 +1308,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -1392,7 +1404,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -1441,7 +1454,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      },
      {
       "rel_offset": 3,
@@ -1470,56 +1484,6 @@
  },
  "airduelm72": {
   "alias_of": "airduel"
- },
- "airwolf": {
-  "expected_size": 95,
-  "entries": [
-   {
-    "mode": "combined",
-    "start_offset": 0,
-    "count": 5,
-    "stride": 19,
-    "fields": [
-     {
-      "rel_offset": 0,
-      "kind": "int",
-      "id": "SCORE",
-      "size": 7,
-      "endian": "big",
-      "format": "binary"
-     },
-     {
-      "rel_offset": 7,
-      "kind": "raw",
-      "id": "UNUSED_1",
-      "size": 1
-     },
-     {
-      "rel_offset": 8,
-      "kind": "text",
-      "id": "NAME",
-      "size": 10,
-      "charset": "airwolf"
-     },
-     {
-      "rel_offset": 18,
-      "kind": "raw",
-      "id": "UNUSED_2",
-      "size": 1
-     }
-    ]
-   }
-  ],
-  "top_score": null,
-  "charsets": {
-   "airwolf": {
-    "64": " ",
-    "91": ". ",
-    "92": ",",
-    "93": "¦",
-    "94": "‾"
-   }
-  }
  },
  "airwolfa": {
   "alias_of": "airwolf"
@@ -1581,7 +1545,7 @@
   "entries": [
    {
     "mode": "combined",
-    "start_offset": 0,
+    "start_offset": -4,
     "count": 10,
     "stride": 84,
     "fields": [
@@ -1593,11 +1557,12 @@
      },
      {
       "rel_offset": 4,
-      "kind": "int",
+      "kind": "int2",
       "id": "CHAR1_SCORE",
       "size": 24,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 28,
@@ -1886,7 +1851,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -2046,11 +2012,13 @@
      },
      {
       "rel_offset": 3,
-      "kind": "int",
+      "kind": "raw",
       "id": "SCORE STRING",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "byte_skip": "0x25"
      }
     ]
    }
@@ -2479,7 +2447,7 @@
   "entries": [
    {
     "mode": "combined",
-    "start_offset": 0,
+    "start_offset": -8,
     "count": 8,
     "stride": 32,
     "fields": [
@@ -2515,7 +2483,8 @@
       "id": "LEVEL_1",
       "size": 4,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "byte_skip": "0001"
      },
      {
       "rel_offset": 20,
@@ -2523,7 +2492,8 @@
       "id": "LEVEL_2",
       "size": 4,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "byte_skip": "0001"
      },
      {
       "rel_offset": 24,
@@ -2630,11 +2600,12 @@
      },
      {
       "rel_offset": 3,
-      "kind": "int",
+      "kind": "int2",
       "id": "TOP SCORE",
       "size": 5,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -2812,22 +2783,29 @@
     "mode": "separate",
     "score": {
      "start_offset": 0,
-     "count": 10,
+     "count": 9,
      "stride": 8,
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE",
        "size": 8,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "nibble_skip": "odd",
+       "ops": [
+        [
+         "mul",
+         10
+        ]
+       ]
       }
      ]
     },
     "name": {
-     "start_offset": 80,
-     "count": 10,
+     "start_offset": 79,
+     "count": 9,
      "stride": 6,
      "fields": [
       {
@@ -2897,7 +2875,8 @@
       "id": "NAME",
       "size": 6,
       "charset": "charconv",
-      "ascii_offset": -374
+      "ascii_offset": -374,
+      "ascii_step": 4
      },
      {
       "rel_offset": 9,
@@ -3010,11 +2989,18 @@
   ],
   "top_score": {
    "offset": 64,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd",
+   "ops": [
+    [
+     "mul",
+     10
+    ]
+   ]
   },
   "charsets": {
    "argus": {
@@ -3052,7 +3038,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -3077,7 +3064,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -3148,7 +3136,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 100
   },
   "charsets": {
    "arkarea": {
@@ -3203,7 +3192,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -3394,7 +3384,8 @@
       "id": "TEAM SCORE",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      }
     ]
    }
@@ -3471,7 +3462,8 @@
       "id": "NAME",
       "size": 5,
       "charset": "CS_NUMBER[4,1];armwar",
-      "ascii_offset": 65
+      "ascii_offset": 65,
+      "ascii_step": 2
      },
      {
       "rel_offset": 9,
@@ -3527,7 +3519,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -3597,7 +3590,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -3614,7 +3608,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -3783,7 +3778,8 @@
        "id": "SCORE",
        "size": 2,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -3839,7 +3835,8 @@
        "id": "SCORE",
        "size": 2,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -3937,7 +3934,8 @@
        "id": "SCORE",
        "size": 2,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -4039,11 +4037,13 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 15,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "byte_skip": "even"
      },
      {
       "rel_offset": 15,
@@ -4064,11 +4064,13 @@
   ],
   "top_score": {
    "offset": 151,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 15,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "nibble_skip": "odd",
+   "byte_skip": "even"
   },
   "charsets": {}
  },
@@ -4088,7 +4090,8 @@
        "id": "SCORE",
        "size": 2,
        "endian": "big",
-       "format": "binary"
+       "format": "binary",
+       "scale": 100
       }
      ]
     },
@@ -4183,7 +4186,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -4293,11 +4297,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 6,
@@ -4324,11 +4329,12 @@
   ],
   "top_score": {
    "offset": 160,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {
    "charconv": {
@@ -4412,7 +4418,8 @@
    "kind": "text",
    "id": "SCORE TXT",
    "size": 4,
-   "ascii_offset": 48
+   "ascii_offset": 48,
+   "nibble_skip": "odd"
   },
   "charsets": {}
  },
@@ -4510,7 +4517,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -4534,7 +4542,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "avengers": {
@@ -4551,7 +4560,7 @@
   "entries": [
    {
     "mode": "combined",
-    "start_offset": 0,
+    "start_offset": -2,
     "count": 5,
     "stride": 8,
     "fields": [
@@ -4826,11 +4835,12 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE",
        "size": 6,
        "endian": "big",
-       "format": "binary"
+       "format": "bcd",
+       "nibble_skip": "odd"
       }
      ]
     },
@@ -4874,11 +4884,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 7,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 7,
@@ -4901,7 +4912,8 @@
       "id": "STAGE",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 14,
@@ -4914,11 +4926,12 @@
   ],
   "top_score": {
    "offset": 160,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 7,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {
    "bankp": {
@@ -4941,19 +4954,27 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE_GT_1K",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        1000
+       ]
+      ]
      },
      {
       "rel_offset": 2,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE_LT_1K",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true
      },
      {
       "rel_offset": 4,
@@ -5163,7 +5184,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "binary"
+       "format": "binary",
+       "scale": 10
       }
      ]
     },
@@ -5332,11 +5354,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 6,
@@ -5359,11 +5382,12 @@
   ],
   "top_score": {
    "offset": 0,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {
    "battroad": {
@@ -5392,7 +5416,7 @@
    {
     "mode": "combined",
     "start_offset": 0,
-    "count": 10,
+    "count": 9,
     "stride": 12,
     "fields": [
      {
@@ -5401,7 +5425,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -5415,12 +5440,13 @@
    }
   ],
   "top_score": {
-   "offset": 120,
+   "offset": 119,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "bchopper": {
@@ -5457,7 +5483,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -5474,7 +5501,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -5608,7 +5636,8 @@
       "id": "PLAYER",
       "size": 1,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -5693,7 +5722,8 @@
       "id": "PLAYER",
       "size": 1,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -5786,7 +5816,8 @@
       "size": 6,
       "charset": "bjtwin",
       "ascii_offset": 65,
-      "byte_skip": "odd"
+      "byte_skip": "odd",
+      "ascii_step": 4
      }
     ]
    }
@@ -5831,11 +5862,18 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 8,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 8,
@@ -5861,11 +5899,18 @@
   ],
   "top_score": {
    "offset": 80,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 8,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd",
+   "ops": [
+    [
+     "mul",
+     10
+    ]
+   ]
   },
   "charsets": {
    "blktiger": {
@@ -6008,11 +6053,13 @@
   ],
   "top_score": {
    "offset": 0,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 16,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd",
+   "byte_skip": "even"
   },
   "charsets": {
    "bloodbro": {
@@ -6111,7 +6158,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -6129,7 +6177,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "blswhstl": {
@@ -6292,7 +6341,8 @@
        "id": "RANK",
        "size": 2,
        "endian": "big",
-       "format": "binary"
+       "format": "binary",
+       "byte_skip": "even"
       },
       {
        "rel_offset": 2,
@@ -6477,19 +6527,33 @@
      },
      {
       "rel_offset": 4,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE1",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        10000
+       ]
+      ]
      },
      {
       "rel_offset": 6,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE2",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      }
     ]
    }
@@ -6681,11 +6745,18 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE1",
       "size": 1,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        100000
+       ]
+      ]
      }
     ]
    }
@@ -6788,7 +6859,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -6814,7 +6886,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "bublbobl": {
@@ -6841,7 +6914,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -6909,7 +6983,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "binary"
+       "format": "binary",
+       "scale": 10
       }
      ]
     },
@@ -7006,7 +7081,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -7024,7 +7100,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "buraiken": {
@@ -7283,7 +7360,8 @@
        "id": "SCORE",
        "size": 2,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 1000
       },
       {
        "rel_offset": 2,
@@ -7304,7 +7382,8 @@
        "id": "NAME",
        "size": 3,
        "charset": "bzone",
-       "ascii_offset": 54
+       "ascii_offset": 54,
+       "ascii_step": 2
       }
      ]
     }
@@ -7429,11 +7508,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "little",
-      "format": "binary"
+      "format": "binary",
+      "byte_skip": "even"
      },
      {
       "rel_offset": 6,
@@ -7456,7 +7536,8 @@
       "id": "CHARACTER",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "byte_skip": "even"
      },
      {
       "rel_offset": 16,
@@ -7464,7 +7545,8 @@
       "id": "STAGE",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "byte_skip": "even"
      }
     ]
    }
@@ -7762,7 +7844,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -7912,11 +7995,12 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE3",
        "size": 1,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "part": true
       }
      ]
     },
@@ -8253,7 +8337,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -8270,7 +8355,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -8304,7 +8390,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      },
      {
       "rel_offset": 3,
@@ -8329,7 +8416,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 100
   },
   "charsets": {}
  },
@@ -8444,11 +8532,12 @@
      },
      {
       "rel_offset": 7,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE STRING",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 13,
@@ -8583,11 +8672,12 @@
      },
      {
       "rel_offset": 7,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE STRING",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 13,
@@ -8843,7 +8933,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -8861,7 +8952,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "commando": {
@@ -8903,11 +8995,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -8954,11 +9047,12 @@
      },
      {
       "rel_offset": 4,
-      "kind": "int",
+      "kind": "raw",
       "id": "SCORE STRING",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 10,
@@ -9210,7 +9304,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      }
     ]
    }
@@ -9268,7 +9363,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -9400,7 +9496,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -9411,7 +9508,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "crush": {
@@ -9780,7 +9878,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -9859,7 +9958,8 @@
        "id": "SCORE",
        "size": 2,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 100
       }
      ]
     },
@@ -9892,7 +9992,8 @@
    "id": "LAST SCORE",
    "size": 2,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 100
   },
   "charsets": {
    "dazzler": {
@@ -9916,7 +10017,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      },
      {
       "rel_offset": 3,
@@ -9941,7 +10043,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 100
   },
   "charsets": {}
  },
@@ -9963,11 +10066,18 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE1",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "part": true,
+       "ops": [
+        [
+         "mul",
+         10
+        ]
+       ]
       }
      ]
     },
@@ -9983,7 +10093,8 @@
        "size": 6,
        "charset": "ddonpach",
        "ascii_offset": 32,
-       "byte_skip": "odd"
+       "byte_skip": "odd",
+       "ascii_step": 4
       }
      ]
     }
@@ -9995,7 +10106,8 @@
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "ddonpach": {
@@ -10021,11 +10133,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "TODAYS SCORE",
       "size": 14,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 14,
@@ -10137,11 +10250,18 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE1",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "part": true,
+       "ops": [
+        [
+         "mul",
+         10
+        ]
+       ]
       }
      ]
     },
@@ -10157,7 +10277,8 @@
        "size": 12,
        "charset": "ddpdoj",
        "ascii_offset": 65,
-       "byte_skip": "0001"
+       "byte_skip": "0001",
+       "ascii_step": 4
       }
      ]
     }
@@ -10189,11 +10310,18 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE1",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "part": true,
+       "ops": [
+        [
+         "mul",
+         10
+        ]
+       ]
       }
      ]
     },
@@ -10209,7 +10337,8 @@
        "size": 12,
        "charset": "ddpdoj",
        "ascii_offset": 65,
-       "byte_skip": "0001"
+       "byte_skip": "0001",
+       "ascii_step": 4
       }
      ]
     }
@@ -10564,11 +10693,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -10581,8 +10711,8 @@
   "entries": [
    {
     "mode": "combined",
-    "start_offset": 0,
-    "count": 50,
+    "start_offset": 15,
+    "count": 49,
     "stride": 16,
     "fields": [
      {
@@ -10678,17 +10808,19 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "TODAYS SCORE",
       "size": 6,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 6,
       "kind": "text",
       "id": "TODAYS NAME",
-      "size": 6
+      "size": 6,
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -10732,11 +10864,18 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE1",
        "size": 2,
        "endian": "big",
-       "format": "binary"
+       "format": "binary",
+       "part": true,
+       "ops": [
+        [
+         "mul",
+         10000
+        ]
+       ]
       }
      ]
     },
@@ -10780,7 +10919,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -10936,11 +11076,12 @@
      },
      {
       "rel_offset": 4,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 8,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 12,
@@ -11018,11 +11159,18 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 6,
@@ -11054,7 +11202,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "digdug2": {
@@ -11242,7 +11391,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -11337,11 +11487,12 @@
      },
      {
       "rel_offset": 7,
-      "kind": "int",
+      "kind": "raw",
       "id": "SCORE LONG",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 13,
@@ -11427,11 +11578,12 @@
      },
      {
       "rel_offset": 7,
-      "kind": "int",
+      "kind": "raw",
       "id": "SCORE LONG",
       "size": 6,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 13,
@@ -11539,11 +11691,12 @@
      },
      {
       "rel_offset": 2,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 8,
@@ -11577,7 +11730,7 @@
      },
      {
       "rel_offset": 24,
-      "kind": "int",
+      "kind": "raw",
       "id": "SCORE SHORT",
       "size": 3,
       "endian": "little",
@@ -11731,7 +11884,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -11939,7 +12093,8 @@
        "size": 6,
        "charset": "donpachi",
        "ascii_offset": -9,
-       "byte_skip": "odd"
+       "byte_skip": "odd",
+       "ascii_step": 2
       }
      ]
     }
@@ -11993,7 +12148,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -12320,7 +12476,8 @@
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      },
      {
       "rel_offset": 6,
@@ -12397,7 +12554,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -12423,7 +12581,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -12536,7 +12695,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -12562,7 +12722,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "dspirit": {
@@ -12597,19 +12758,33 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE2",
       "size": 1,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        100
+       ]
+      ]
      },
      {
       "rel_offset": 1,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE1",
       "size": 1,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        10000
+       ]
+      ]
      },
      {
       "rel_offset": 2,
@@ -12693,7 +12868,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 5,
@@ -12878,7 +13054,8 @@
        "id": "SCORE",
        "size": 2,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 100
       }
      ]
     },
@@ -13015,7 +13192,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -13024,7 +13202,8 @@
       "size": 12,
       "charset": "espgal",
       "ascii_offset": 65,
-      "byte_skip": "0001"
+      "byte_skip": "0001",
+      "ascii_step": 4
      },
      {
       "rel_offset": 16,
@@ -13202,59 +13381,6 @@
    }
   }
  },
- "esprade": {
-  "expected_size": 84,
-  "entries": [
-   {
-    "mode": "separate",
-    "score": {
-     "start_offset": 0,
-     "count": 5,
-     "stride": 4,
-     "fields": [
-      {
-       "rel_offset": 0,
-       "kind": "int",
-       "id": "SCORE1",
-       "size": 4,
-       "endian": "big",
-       "format": "bcd"
-      }
-     ]
-    },
-    "name": {
-     "start_offset": 20,
-     "count": 5,
-     "stride": 6,
-     "fields": [
-      {
-       "rel_offset": 0,
-       "kind": "text",
-       "id": "NAME",
-       "size": 6,
-       "charset": "esprade",
-       "ascii_offset": -88,
-       "byte_skip": "odd"
-      }
-     ]
-    }
-   }
-  ],
-  "top_score": {
-   "offset": 80,
-   "kind": "int",
-   "id": "TOP SCORE",
-   "size": 4,
-   "endian": "big",
-   "format": "bcd"
-  },
-  "charsets": {
-   "esprade": {
-    "0": " ",
-    "134": "."
-   }
-  }
- },
  "espradej": {
   "alias_of": "esprade"
  },
@@ -13312,11 +13438,18 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 8,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "ops": [
+       [
+        "mul",
+        100
+       ]
+      ]
      },
      {
       "rel_offset": 8,
@@ -13331,11 +13464,18 @@
   ],
   "top_score": {
    "offset": 80,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 8,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "nibble_skip": "odd",
+   "ops": [
+    [
+     "mul",
+     100
+    ]
+   ]
   },
   "charsets": {}
  },
@@ -13411,7 +13551,8 @@
       "id": "RANK",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 2,
@@ -13448,7 +13589,8 @@
       "id": "RANK",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 2,
@@ -13501,7 +13643,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -13526,7 +13669,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -13568,11 +13712,12 @@
   ],
   "top_score": {
    "offset": 60,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {
    "eyes": {
@@ -13627,7 +13772,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 14,
@@ -13644,7 +13790,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "charconv": {
@@ -13869,7 +14016,7 @@
    }
   ],
   "top_score": {
-   "offset": 60,
+   "offset": 59,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 4,
@@ -13910,7 +14057,7 @@
   "entries": [
    {
     "mode": "combined",
-    "start_offset": 20,
+    "start_offset": 18,
     "count": 5,
     "stride": 8,
     "fields": [
@@ -13940,7 +14087,7 @@
    }
   ],
   "top_score": {
-   "offset": 60,
+   "offset": 57,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 4,
@@ -14078,7 +14225,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -14115,7 +14263,8 @@
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "fireshrk": {
@@ -14154,36 +14303,8 @@
       "id": "SCORE",
       "size": 6,
       "endian": "little",
-      "format": "binary"
-     }
-    ]
-   }
-  ],
-  "top_score": null,
-  "charsets": {}
- },
- "fitegolf": {
-  "expected_size": 80,
-  "entries": [
-   {
-    "mode": "combined",
-    "start_offset": 0,
-    "count": 10,
-    "stride": 8,
-    "fields": [
-     {
-      "rel_offset": 0,
-      "kind": "text",
-      "id": "NAME",
-      "size": 7
-     },
-     {
-      "rel_offset": 7,
-      "kind": "int",
-      "id": "SCORE",
-      "size": 1,
-      "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      }
     ]
    }
@@ -14244,7 +14365,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 100
   },
   "charsets": {
    "fixeight": {
@@ -14319,7 +14441,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -14411,7 +14534,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "binary"
+       "format": "binary",
+       "scale": 100
       }
      ]
     },
@@ -14716,7 +14840,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -14727,7 +14852,8 @@
    "id": "TOP SCORE",
    "size": 2,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -14766,22 +14892,24 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      }
     ]
    }
   ],
   "top_score": {
    "offset": 6,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {}
  },
@@ -14829,35 +14957,6 @@
  "fsharkbt": {
   "alias_of": "twincobr"
  },
- "fsoccer": {
-  "expected_size": 20,
-  "entries": [
-   {
-    "mode": "combined",
-    "start_offset": 0,
-    "count": 5,
-    "stride": 4,
-    "fields": [
-     {
-      "rel_offset": 0,
-      "kind": "text",
-      "id": "NAME",
-      "size": 3
-     },
-     {
-      "rel_offset": 3,
-      "kind": "int",
-      "id": "SCORE",
-      "size": 1,
-      "endian": "big",
-      "format": "bcd"
-     }
-    ]
-   }
-  ],
-  "top_score": null,
-  "charsets": {}
- },
  "fsoccerb": {
   "alias_of": "fsoccer"
  },
@@ -14876,7 +14975,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -14902,7 +15002,8 @@
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "binary"
+   "format": "binary",
+   "scale": 10
   },
   "charsets": {
    "fstarfrc": {
@@ -14944,11 +15045,12 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE",
        "size": 6,
        "endian": "big",
-       "format": "binary"
+       "format": "bcd",
+       "nibble_skip": "odd"
       }
      ]
     },
@@ -15168,17 +15270,18 @@
   "entries": [
    {
     "mode": "combined",
-    "start_offset": 0,
-    "count": 30,
+    "start_offset": 20,
+    "count": 29,
     "stride": 21,
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "TODAYS SCORE",
       "size": 11,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 11,
@@ -15202,7 +15305,8 @@
       "id": "TODAYS STAGE ONLY",
       "size": 1,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 14,
@@ -15296,11 +15400,12 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE",
        "size": 6,
        "endian": "little",
        "format": "bcd",
+       "nibble_skip": "odd",
        "byte_trim": 36
       }
      ]
@@ -15324,11 +15429,12 @@
   ],
   "top_score": {
    "offset": 45,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "little",
    "format": "bcd",
+   "nibble_skip": "odd",
    "byte_trim": 36
   },
   "charsets": {
@@ -15434,7 +15540,8 @@
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      },
      {
       "rel_offset": 6,
@@ -15469,7 +15576,8 @@
    "id": "TOP SCORE",
    "size": 6,
    "endian": "big",
-   "format": "binary"
+   "format": "binary",
+   "scale": 10
   },
   "charsets": {
    "chars": {
@@ -15712,11 +15820,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -15942,7 +16051,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -15975,7 +16085,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -16004,12 +16115,13 @@
    }
   ],
   "top_score": {
-   "offset": 70,
+   "offset": 69,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "gemini": {
@@ -16645,11 +16757,12 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE_LOW",
        "size": 1,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "part": true
       }
      ]
     },
@@ -16693,7 +16806,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -16720,7 +16834,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "charconv": {
@@ -16808,7 +16923,8 @@
        "size": 12,
        "charset": "gseeker",
        "ascii_offset": -3514,
-       "byte_skip": "0011"
+       "byte_skip": "0011",
+       "ascii_step": 2
       }
      ]
     }
@@ -17296,11 +17412,18 @@
      },
      {
       "rel_offset": 1,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 7,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 8,
@@ -17322,11 +17445,18 @@
   ],
   "top_score": {
    "offset": 81,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 7,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "nibble_skip": "odd",
+   "ops": [
+    [
+     "mul",
+     10
+    ]
+   ]
   },
   "charsets": {
    "gunsmoke": {
@@ -17635,7 +17765,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -17662,7 +17793,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "gwarrior": {
@@ -17699,7 +17831,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -17726,7 +17859,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "gyrodine": {
@@ -17862,7 +17996,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -17923,7 +18058,7 @@
   "entries": [
    {
     "mode": "combined",
-    "start_offset": 0,
+    "start_offset": -1,
     "count": 10,
     "stride": 12,
     "fields": [
@@ -17939,7 +18074,8 @@
       "id": "NAME",
       "size": 3,
       "charset": "hatris",
-      "ascii_offset": 54
+      "ascii_offset": 54,
+      "ascii_step": 2
      },
      {
       "rel_offset": 4,
@@ -18016,7 +18152,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      },
      {
       "rel_offset": 2,
@@ -18164,7 +18301,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -18201,7 +18339,8 @@
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "hellfire": {
@@ -18271,11 +18410,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 8,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 8,
@@ -18317,7 +18457,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      },
      {
       "rel_offset": 2,
@@ -18361,7 +18502,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -18388,7 +18530,8 @@
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "hotchase": {
@@ -18464,7 +18607,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "big",
-       "format": "binary"
+       "format": "binary",
+       "scale": 100
       }
      ]
     },
@@ -18497,7 +18641,8 @@
    "id": "LAST SCORE",
    "size": 3,
    "endian": "big",
-   "format": "binary"
+   "format": "binary",
+   "scale": 100
   },
   "charsets": {
    "charconv": {
@@ -18802,11 +18947,12 @@
        "id": "SCORE",
        "size": 3,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 100
       },
       {
        "rel_offset": 3,
-       "kind": "int",
+       "kind": "raw",
        "id": "STAGE_RAW",
        "size": 1,
        "endian": "big",
@@ -18853,7 +18999,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -18879,7 +19026,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      },
      {
       "rel_offset": 3,
@@ -18910,7 +19058,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 100
   },
   "charsets": {}
  },
@@ -18986,7 +19135,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 2,
@@ -19112,11 +19262,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 6,
@@ -19367,11 +19518,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 6,
@@ -19412,7 +19564,8 @@
       "id": "DAILY BUZZARD",
       "size": 6,
       "charset": "joust",
-      "ascii_offset": 54
+      "ascii_offset": 54,
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 6,
@@ -19422,11 +19575,12 @@
      },
      {
       "rel_offset": 7,
-      "kind": "int",
+      "kind": "int2",
       "id": "DAILY SCORE",
       "size": 7,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -19454,7 +19608,8 @@
       "id": "DAILY BUZZARD",
       "size": 6,
       "charset": "joust",
-      "ascii_offset": 54
+      "ascii_offset": 54,
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 6,
@@ -19464,11 +19619,12 @@
      },
      {
       "rel_offset": 7,
-      "kind": "int",
+      "kind": "int2",
       "id": "DAILY SCORE",
       "size": 7,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -19519,11 +19675,12 @@
      },
      {
       "rel_offset": 1,
-      "kind": "int",
+      "kind": "raw",
       "id": "SCORE2",
       "size": 6,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 7,
@@ -19561,11 +19718,12 @@
      },
      {
       "rel_offset": 3,
-      "kind": "int",
+      "kind": "raw",
       "id": "SCORE2",
       "size": 6,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 9,
@@ -19746,7 +19904,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -19991,7 +20150,7 @@
      },
      {
       "rel_offset": 3,
-      "kind": "int",
+      "kind": "raw",
       "id": "SCORE UNUSED",
       "size": 3,
       "endian": "big",
@@ -20062,8 +20221,8 @@
   "entries": [
    {
     "mode": "combined",
-    "start_offset": 0,
-    "count": 5,
+    "start_offset": 25,
+    "count": 4,
     "stride": 26,
     "fields": [
      {
@@ -20081,7 +20240,8 @@
       "size": 12,
       "charset": "ket",
       "ascii_offset": 65,
-      "byte_skip": "0001"
+      "byte_skip": "0001",
+      "ascii_step": 4
      },
      {
       "rel_offset": 16,
@@ -20260,7 +20420,8 @@
       "id": "NAME",
       "size": 3,
       "charset": "knights",
-      "ascii_offset": 65
+      "ascii_offset": 65,
+      "ascii_step": 2
      },
      {
       "rel_offset": 7,
@@ -20284,7 +20445,8 @@
       "id": "RANK",
       "size": 2,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 11,
@@ -20470,7 +20632,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -20488,7 +20651,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "kungfum": {
@@ -20647,7 +20811,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -20786,7 +20951,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -20860,7 +21026,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "lethalth": {
@@ -20883,7 +21050,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -21328,7 +21496,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -21362,7 +21531,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -21380,7 +21550,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "lwings": {
@@ -21426,7 +21597,8 @@
       "id": "SCORE",
       "size": 1,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      }
     ]
    }
@@ -21459,11 +21631,12 @@
   ],
   "top_score": {
    "offset": 3,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "little",
    "format": "bcd",
+   "nibble_skip": "odd",
    "byte_trim": 36
   },
   "charsets": {}
@@ -21483,7 +21656,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -21494,7 +21668,8 @@
    "id": "TOP SCORE",
    "size": 2,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -21605,7 +21780,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -21729,11 +21905,12 @@
      },
      {
       "rel_offset": 7,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 13,
@@ -21835,7 +22012,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -21868,7 +22046,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "matmania": {
@@ -22263,11 +22442,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -22287,11 +22467,12 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE",
        "size": 8,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "nibble_skip": "odd"
       }
      ]
     },
@@ -22416,7 +22597,8 @@
        "id": "SCORE",
        "size": 2,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -22511,11 +22693,13 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 7,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "byte_skip": "0x2B"
      },
      {
       "rel_offset": 7,
@@ -22555,12 +22739,13 @@
    }
   ],
   "top_score": {
-   "offset": 125,
+   "offset": 123,
    "kind": "int",
    "id": "TOP SCORE SHORT",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "metrocrs": {
@@ -22585,7 +22770,7 @@
     "mode": "separate",
     "score": {
      "start_offset": 30,
-     "count": 10,
+     "count": 9,
      "stride": 4,
      "fields": [
       {
@@ -22600,7 +22785,7 @@
     },
     "name": {
      "start_offset": 0,
-     "count": 10,
+     "count": 9,
      "stride": 3,
      "fields": [
       {
@@ -22750,7 +22935,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      },
      {
       "rel_offset": 2,
@@ -23163,7 +23349,8 @@
        "id": "SCORE",
        "size": 2,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -23211,11 +23398,17 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "ops": [
+       [
+        "div",
+        100
+       ]
+      ]
      }
     ]
    }
@@ -23241,7 +23434,8 @@
       "id": "SCORE",
       "size": 1,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -23275,7 +23469,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -23950,7 +24145,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 5,
@@ -24190,7 +24386,8 @@
       "id": "NAME",
       "size": 3,
       "charset": "msword",
-      "ascii_offset": 65
+      "ascii_offset": 65,
+      "ascii_step": 2
      },
      {
       "rel_offset": 7,
@@ -24224,7 +24421,7 @@
    }
   ],
   "top_score": {
-   "offset": 160,
+   "offset": 154,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 4,
@@ -24339,7 +24536,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -24614,7 +24812,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -24649,7 +24848,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "mx5000": {
@@ -24986,7 +25186,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -25200,7 +25401,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -25256,7 +25458,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      },
      {
       "rel_offset": 3,
@@ -25274,7 +25477,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 100
   },
   "charsets": {
    "nspirit": {
@@ -25305,11 +25509,18 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 5,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      }
     ]
    }
@@ -25339,7 +25550,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -25394,7 +25606,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -25424,7 +25637,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "omegaf": {
@@ -25987,7 +26201,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -26077,7 +26292,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -26186,7 +26402,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -26258,7 +26475,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "pang": {
@@ -26349,11 +26567,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 5,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -26417,11 +26636,18 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE",
        "size": 8,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "nibble_skip": "odd",
+       "ops": [
+        [
+         "mul",
+         10
+        ]
+       ]
       }
      ]
     },
@@ -26669,7 +26895,8 @@
       "id": "VS_SCORE",
       "size": 4,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -26800,7 +27027,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      },
      {
       "rel_offset": 2,
@@ -26826,7 +27054,8 @@
    "id": "TOP SCORE",
    "size": 2,
    "endian": "little",
-   "format": "binary"
+   "format": "binary",
+   "scale": 10
   },
   "charsets": {
    "pengo": {
@@ -26882,7 +27111,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -27039,7 +27269,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 9,
@@ -27240,7 +27471,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -27322,11 +27554,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 6,
@@ -27360,7 +27593,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -27386,12 +27620,13 @@
    }
   ],
   "top_score": {
-   "offset": 40,
+   "offset": 39,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -27566,7 +27801,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -27593,7 +27829,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "pprobe": {
@@ -27635,7 +27872,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 6,
@@ -27837,7 +28075,7 @@
   "entries": [
    {
     "mode": "combined",
-    "start_offset": 0,
+    "start_offset": -1,
     "count": 10,
     "stride": 25,
     "fields": [
@@ -27882,12 +28120,13 @@
    }
   ],
   "top_score": {
-   "offset": 250,
+   "offset": 245,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "psychos": {
@@ -28099,19 +28338,33 @@
      },
      {
       "rel_offset": 6,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE2",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 8,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE1",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        10000
+       ]
+      ]
      }
     ]
    }
@@ -28222,11 +28475,21 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE ALPHA",
       "size": 4,
       "endian": "little",
-      "format": "binary"
+      "format": "binary",
+      "ops": [
+       [
+        "div",
+        10
+       ],
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 4,
@@ -28283,11 +28546,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "raw",
       "id": "SCORE STRING",
       "size": 6,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 6,
@@ -28413,11 +28677,21 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 4,
       "endian": "little",
-      "format": "binary"
+      "format": "binary",
+      "ops": [
+       [
+        "div",
+        10
+       ],
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 4,
@@ -28519,11 +28793,21 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "ALPHA SCORE",
       "size": 4,
       "endian": "little",
-      "format": "binary"
+      "format": "binary",
+      "ops": [
+       [
+        "div",
+        10
+       ],
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 4,
@@ -28723,7 +29007,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 100
       }
      ]
     },
@@ -28748,7 +29033,8 @@
    "id": "SCORE_1",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 100
   },
   "charsets": {}
  },
@@ -28959,11 +29245,13 @@
      },
      {
       "rel_offset": 4,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 12,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "byte_skip": "0x24"
      }
     ]
    }
@@ -28990,7 +29278,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 2,
@@ -28998,7 +29287,8 @@
       "id": "NAME",
       "size": 3,
       "charset": "redbaron",
-      "ascii_offset": 54
+      "ascii_offset": 54,
+      "ascii_step": 2
      }
     ]
    }
@@ -29169,19 +29459,33 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE2",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 2,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE1",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        10000
+       ]
+      ]
      }
     ]
    }
@@ -29270,7 +29574,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -29454,11 +29759,12 @@
      },
      {
       "rel_offset": 4,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      }
     ]
    }
@@ -29495,7 +29801,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -29522,7 +29829,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "rthunder": {
@@ -29548,58 +29856,6 @@
  },
  "rthundro": {
   "alias_of": "rthunder"
- },
- "rtype": {
-  "expected_size": 113,
-  "entries": [
-   {
-    "mode": "combined",
-    "start_offset": 3,
-    "count": 10,
-    "stride": 11,
-    "fields": [
-     {
-      "rel_offset": 0,
-      "kind": "raw",
-      "id": "SEPARATOR",
-      "size": 1
-     },
-     {
-      "rel_offset": 1,
-      "kind": "int",
-      "id": "SCORE",
-      "size": 3,
-      "endian": "big",
-      "format": "bcd"
-     },
-     {
-      "rel_offset": 4,
-      "kind": "text",
-      "id": "NAME",
-      "size": 7,
-      "charset": "rtype"
-     }
-    ]
-   }
-  ],
-  "top_score": {
-   "offset": 0,
-   "kind": "int",
-   "id": "TOP SCORE",
-   "size": 3,
-   "endian": "big",
-   "format": "bcd"
-  },
-  "charsets": {
-   "rtype": {
-    "32": " ",
-    "33": "!",
-    "44": ",",
-    "46": ".",
-    "62": ">",
-    "63": "?"
-   }
-  }
  },
  "rtype2": {
   "expected_size": 144,
@@ -29667,7 +29923,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -29685,7 +29942,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "rtypeleo": {
@@ -30182,7 +30440,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -30210,7 +30469,8 @@
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "fireshrk": {
@@ -30241,7 +30501,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -30269,7 +30530,8 @@
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "fireshrk": {
@@ -30355,7 +30617,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -30381,7 +30644,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -30409,11 +30673,18 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 5,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 5,
@@ -30470,7 +30741,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -30630,11 +30902,18 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 6,
@@ -30649,11 +30928,12 @@
   ],
   "top_score": {
    "offset": 80,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 7,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {
    "scion": {
@@ -30890,7 +31170,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      }
     ]
    }
@@ -30916,7 +31197,8 @@
       "id": "SCORE",
       "size": 1,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      }
     ]
    }
@@ -30939,7 +31221,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      }
     ]
    }
@@ -31269,15 +31552,17 @@
       "id": "RANK",
       "size": 2,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 4,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 10,
@@ -31291,11 +31576,12 @@
   ],
   "top_score": {
    "offset": 4,
-   "kind": "int",
+   "kind": "int2",
    "id": "SCORE P1",
    "size": 6,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {
    "shadoww": {
@@ -31519,11 +31805,18 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 6,
@@ -31549,12 +31842,19 @@
    }
   ],
   "top_score": {
-   "offset": 80,
-   "kind": "int",
+   "offset": 78,
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 7,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd",
+   "ops": [
+    [
+     "mul",
+     10
+    ]
+   ]
   },
   "charsets": {
    "sidearms": {
@@ -31625,7 +31925,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      },
      {
       "rel_offset": 4,
@@ -31811,7 +32112,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -31863,64 +32165,6 @@
  },
  "slapfiga": {
   "alias_of": "slapfigh"
- },
- "slapfigh": {
-  "expected_size": 80,
-  "entries": [
-   {
-    "mode": "separate",
-    "score": {
-     "start_offset": 3,
-     "count": 10,
-     "stride": 3,
-     "fields": [
-      {
-       "rel_offset": 0,
-       "kind": "int",
-       "id": "SCORE",
-       "size": 3,
-       "endian": "big",
-       "format": "bcd"
-      }
-     ]
-    },
-    "name": {
-     "start_offset": 33,
-     "count": 10,
-     "stride": 3,
-     "fields": [
-      {
-       "rel_offset": 0,
-       "kind": "text",
-       "id": "NAME",
-       "size": 3,
-       "charset": "slapfigh",
-       "ascii_offset": 55
-      }
-     ]
-    }
-   }
-  ],
-  "top_score": {
-   "offset": 0,
-   "kind": "int",
-   "id": "TOP SCORE",
-   "size": 3,
-   "endian": "big",
-   "format": "bcd"
-  },
-  "charsets": {
-   "slapfigh": {
-    "36": "!",
-    "37": ",",
-    "38": ".",
-    "39": "+",
-    "40": "-",
-    "41": "&",
-    "42": "?",
-    "45": " "
-   }
-  }
  },
  "slapfighb1": {
   "alias_of": "slapfigh"
@@ -32175,19 +32419,33 @@
      },
      {
       "rel_offset": 4,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE1",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        10000
+       ]
+      ]
      },
      {
       "rel_offset": 6,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE2",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      }
     ]
    }
@@ -32474,7 +32732,8 @@
        "id": "SCORE_2_PLAYERS",
        "size": 3,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -32636,7 +32895,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      }
     ]
    }
@@ -32660,7 +32920,8 @@
        "id": "SCORE",
        "size": 2,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -32825,7 +33086,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -32854,11 +33116,18 @@
      },
      {
       "rel_offset": 3,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 5,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      }
     ]
    }
@@ -32871,7 +33140,7 @@
   "entries": [
    {
     "mode": "combined",
-    "start_offset": 0,
+    "start_offset": -1,
     "count": 10,
     "stride": 10,
     "fields": [
@@ -32918,7 +33187,7 @@
    }
   ],
   "top_score": {
-   "offset": 109,
+   "offset": 108,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 4,
@@ -32950,7 +33219,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -32973,7 +33243,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -33458,7 +33729,7 @@
    }
   ],
   "top_score": {
-   "offset": 50,
+   "offset": 49,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 4,
@@ -33821,11 +34092,18 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE",
        "size": 6,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "nibble_skip": "odd",
+       "ops": [
+        [
+         "mul",
+         10
+        ]
+       ]
       }
      ]
     },
@@ -33848,11 +34126,12 @@
   ],
   "top_score": {
    "offset": 30,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {
    "stinger": {
@@ -33879,7 +34158,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      },
      {
       "rel_offset": 2,
@@ -34112,7 +34392,8 @@
       "id": "SCORE",
       "size": 1,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -34141,7 +34422,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -34167,7 +34449,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "charconv": {
@@ -34212,11 +34495,12 @@
   ],
   "top_score": {
    "offset": 3,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "big",
    "format": "bcd",
+   "nibble_skip": "odd",
    "byte_trim": 36
   },
   "charsets": {}
@@ -34233,11 +34517,12 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE",
        "size": 7,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "nibble_skip": "odd"
       }
      ]
     },
@@ -34260,11 +34545,18 @@
   ],
   "top_score": {
    "offset": 139,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "nibble_skip": "odd",
+   "ops": [
+    [
+     "mul",
+     10
+    ]
+   ]
   },
   "charsets": {
    "suprmrio": {
@@ -34311,11 +34603,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 6,
@@ -34328,11 +34621,12 @@
   ],
   "top_score": {
    "offset": 45,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {}
  },
@@ -34403,11 +34697,18 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE1",
       "size": 2,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "part": true,
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      }
     ]
    }
@@ -34430,7 +34731,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -34628,7 +34930,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -34644,7 +34947,8 @@
        "size": 6,
        "charset": "tekipaki",
        "ascii_offset": 44,
-       "byte_skip": "odd"
+       "byte_skip": "odd",
+       "ascii_step": 2
       }
      ]
     }
@@ -34656,7 +34960,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "tekipaki": {
@@ -34940,7 +35245,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      }
     ]
    }
@@ -35024,7 +35330,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -35051,7 +35358,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "tigerh": {
@@ -35264,7 +35572,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      }
     ]
    }
@@ -35447,7 +35756,8 @@
       "id": "SCORE",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 2,
@@ -35471,7 +35781,8 @@
    "id": "TOP SCORE",
    "size": 2,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "tnk3": {
@@ -35506,7 +35817,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -35744,11 +36056,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 7,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 7,
@@ -35790,7 +36103,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "toypop": {
@@ -35813,7 +36127,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      },
      {
       "rel_offset": 3,
@@ -35975,7 +36290,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -35993,7 +36309,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "trojanr": {
@@ -36033,7 +36350,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -36070,7 +36388,8 @@
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "truxton": {
@@ -36101,7 +36420,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -36128,7 +36448,8 @@
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "truxton2": {
@@ -36172,7 +36493,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      }
     ]
    }
@@ -36183,7 +36505,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 100
   },
   "charsets": {}
  },
@@ -36331,7 +36654,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -36460,11 +36784,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 6,
@@ -36502,11 +36827,18 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 8,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 8,
@@ -36525,11 +36857,18 @@
   ],
   "top_score": {
    "offset": 80,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 8,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "nibble_skip": "odd",
+   "ops": [
+    [
+     "mul",
+     10
+    ]
+   ]
   },
   "charsets": {}
  },
@@ -36671,7 +37010,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -36751,7 +37091,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "vangrd2": {
@@ -36788,7 +37129,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 14,
@@ -36805,7 +37147,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "charconv": {
@@ -36852,7 +37195,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 8,
@@ -36922,7 +37266,8 @@
       "kind": "text",
       "id": "NAME",
       "size": 8,
-      "charset": "vasara"
+      "charset": "vasara",
+      "byte_swap": 2
      },
      {
       "rel_offset": 10,
@@ -36930,7 +37275,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "little",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      },
      {
       "rel_offset": 14,
@@ -37188,7 +37534,8 @@
       "kind": "text",
       "id": "NAME",
       "size": 8,
-      "charset": "vasara"
+      "charset": "vasara",
+      "byte_swap": 2
      },
      {
       "rel_offset": 10,
@@ -37196,7 +37543,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "little",
-      "format": "binary"
+      "format": "binary",
+      "scale": 10
      },
      {
       "rel_offset": 14,
@@ -37545,7 +37893,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -37790,7 +38139,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -37816,7 +38166,8 @@
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -37934,7 +38285,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 9,
@@ -37946,12 +38298,13 @@
    }
   ],
   "top_score": {
-   "offset": 100,
+   "offset": 99,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "vulcan": {
@@ -37982,7 +38335,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -37999,7 +38353,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {}
  },
@@ -38079,7 +38434,8 @@
        "id": "SCORE",
        "size": 3,
        "endian": "little",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -38111,7 +38467,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "wardner": {
@@ -38161,11 +38518,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE_1",
       "size": 1,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "part": true
      }
     ]
    }
@@ -38214,7 +38572,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -38273,7 +38632,8 @@
       "id": "STAGE",
       "size": 1,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 4,
@@ -38281,7 +38641,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      }
     ]
    }
@@ -38338,15 +38699,25 @@
       "id": "RANK",
       "size": 2,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "byte_skip": "0x20"
      },
      {
       "rel_offset": 2,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd",
+      "byte_skip": "0x20",
+      "ops": [
+       [
+        "mul",
+        10
+       ]
+      ]
      },
      {
       "rel_offset": 8,
@@ -38484,7 +38855,8 @@
       "id": "RANK",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 2,
@@ -38551,7 +38923,8 @@
       "id": "STAGE_MAJOR",
       "size": 4,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "byte_skip": "1000"
      },
      {
       "rel_offset": 16,
@@ -38559,7 +38932,8 @@
       "id": "STAGE_MINOR",
       "size": 4,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "byte_skip": "1000"
      },
      {
       "rel_offset": 20,
@@ -38567,7 +38941,8 @@
       "id": "CHARACTER",
       "size": 2,
       "endian": "big",
-      "format": "binary"
+      "format": "binary",
+      "byte_skip": "even"
      },
      {
       "rel_offset": 22,
@@ -38607,11 +38982,12 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 7,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 7,
@@ -38701,7 +39077,8 @@
       "id": "SCORE_3W",
       "size": 2,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 100
      }
     ]
    }
@@ -38906,7 +39283,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -39016,7 +39394,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -39036,12 +39415,13 @@
    }
   ],
   "top_score": {
-   "offset": 80,
+   "offset": 77,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "xevious": {
@@ -39094,7 +39474,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -39120,12 +39501,13 @@
    }
   ],
   "top_score": {
-   "offset": 80,
+   "offset": 70,
    "kind": "int",
    "id": "TOP SCORE",
    "size": 3,
    "endian": "little",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "xevious": {
@@ -39178,7 +39560,8 @@
       "id": "SCORE",
       "size": 4,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 4,
@@ -39202,7 +39585,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "xexex": {
@@ -39476,7 +39860,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -39495,7 +39880,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "xsleena": {}
@@ -39577,7 +39963,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -39604,7 +39991,8 @@
    "id": "TOP SCORE",
    "size": 3,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "yiear": {
@@ -39637,7 +40025,8 @@
       "id": "SCORE",
       "size": 3,
       "endian": "little",
-      "format": "bcd"
+      "format": "bcd",
+      "scale": 10
      },
      {
       "rel_offset": 3,
@@ -39743,11 +40132,12 @@
      },
      {
       "rel_offset": 4,
-      "kind": "int",
+      "kind": "raw",
       "id": "SCORE STRING",
       "size": 6,
       "endian": "big",
-      "format": "bcd"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 10,
@@ -39948,7 +40338,8 @@
        "id": "SCORE",
        "size": 4,
        "endian": "big",
-       "format": "bcd"
+       "format": "bcd",
+       "scale": 10
       }
      ]
     },
@@ -39985,7 +40376,8 @@
    "id": "TOP SCORE",
    "size": 4,
    "endian": "big",
-   "format": "bcd"
+   "format": "bcd",
+   "scale": 10
   },
   "charsets": {
    "zerowing": {
@@ -40030,11 +40422,12 @@
      },
      {
       "rel_offset": 5,
-      "kind": "int",
+      "kind": "int2",
       "id": "SCORE",
       "size": 6,
       "endian": "big",
-      "format": "binary"
+      "format": "bcd",
+      "nibble_skip": "odd"
      },
      {
       "rel_offset": 11,
@@ -40047,11 +40440,12 @@
   ],
   "top_score": {
    "offset": 119,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 6,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {
    "zerozone": {
@@ -40116,11 +40510,18 @@
      "fields": [
       {
        "rel_offset": 0,
-       "kind": "int",
+       "kind": "int2",
        "id": "SCORE",
        "size": 6,
        "endian": "big",
-       "format": "binary"
+       "format": "bcd",
+       "nibble_skip": "odd",
+       "ops": [
+        [
+         "mul",
+         10
+        ]
+       ]
       }
      ]
     },
@@ -40143,11 +40544,12 @@
   ],
   "top_score": {
    "offset": 55,
-   "kind": "int",
+   "kind": "int2",
    "id": "TOP SCORE",
    "size": 7,
    "endian": "big",
-   "format": "binary"
+   "format": "bcd",
+   "nibble_skip": "odd"
   },
   "charsets": {
    "zodiack": {
