@@ -12,6 +12,7 @@ supprime (le demon dessine le logo fixe AVANT l'animation) et l'original reste d
 Aucun etat global : l'adresse du Pi est un parametre. Jamais d'envoi vers un demon plus ancien que PI_LOGOS_MIN (il rangerait le fichier comme un GIF).
 
 safe-modify -- historique
+v4 -- 2026-12-27 -- refresh : paquets limites par la TAILLE de la requete (le serveur du Pi refuse en 413 un formulaire de plus de 8 192 octets : 129 noms longs suffisaient).
 v3 -- 2026-12-27 -- refresh : /logos-refresh envoye par paquets (le demon ne traite que les 5 000 premiers jeux d'une requete), reponses additionnees.
 v2 --2026-12-25 -- push_store : une coupure reseau n'abandonne plus le lot (jeu reessaye, arret propre apres MAX_NET_FAILS jeux de suite), arret demande par l'utilisateur, sauvegarde intermediaire.
 v1 -- version de base.
@@ -32,7 +33,7 @@ MAX_PACK_BYTES = 600 * RAW_SIZE
 NET_RETRY_DELAYS = (2.0, 5.0)   # pauses avant de reessayer un jeu apres une coupure (le demon se relance en ~2 s)
 MAX_NET_FAILS = 3               # jeux perdus DE SUITE (apres leurs essais) avant d'arreter le lot
 CHECKPOINT_S = 60.0             # sauvegarde intermediaire du store pendant un long envoi
-REFRESH_CHUNK = 1000            # jeux par requete /logos-refresh (le demon s'arrete a 5 000)
+REFRESH_MAX_BODY = 8000         # octets d'une requete /logos-refresh encodee (au-dela de 8 192 le demon repond 413)
 _UTF8_NAMES = {}   # ip -> le demon de ce Pi accepte les noms non ASCII (renseigne par probe() ; absent = regle ASCII stricte)
 _FORBIDDEN = set('\\/:*?"<>|')
 
@@ -271,12 +272,25 @@ def delete_logo(ip: str, system: str, stem: str) -> tuple:
     return False, _err(ans)
 
 
+def _refresh_chunks(items):
+    """Decoupe `items` pour que chaque formulaire encode tienne dans REFRESH_MAX_BODY. Toujours au moins un paquet (liste vide : etat de l'index)."""
+    chunk, size = [], 16                                      # 16 : « games= » et « &dry=1 »
+    for it in items:
+        n = len(urllib.parse.quote_plus(it)) + 3              # 3 : le separateur « | » encode
+        if chunk and size + n > REFRESH_MAX_BODY:
+            yield chunk
+            chunk, size = [], 16
+        chunk.append(it)
+        size += n
+    yield chunk
+
+
 def refresh(ip: str, games, dry: bool = False):
     """POST /logos-refresh : `games` = [(systeme, jeu)]. -> dict du demon {"added","known","nologo","invalid","cache","identical"} ou None."""
     items = [f"{s}/{g}" for s, g in games if system_ok(s) and name_ok(g, ip)]
     total = None
-    for start in range(0, max(len(items), 1), REFRESH_CHUNK):      # au moins une requete, meme pour une liste vide (etat de l'index)
-        form = {"games": "|".join(items[start:start + REFRESH_CHUNK])}
+    for chunk in _refresh_chunks(items):
+        form = {"games": "|".join(chunk)}
         if dry:
             form["dry"] = "1"
         try:
