@@ -8,6 +8,12 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-28 — Firmware 4.53: punto de acceso cuando se rechaza la contraseña Wi-Fi
+
+- Un DMD ya configurado cuya contraseña Wi-Fi es rechazada (cambiada o mal escrita) vuelve a abrir su punto de acceso durante 3 minutos: la pantalla y la página lo explican, y la contraseña se puede volver a escribir desde un teléfono.
+- Sin ninguna entrada pasados 3 minutos, el DMD se reinicia y reproduce su lista como antes. No se abre ningún punto de acceso si la red no está presente.
+- Una red visible que rechaza el DMD por otro motivo (filtrado de dispositivos, por ejemplo) se anuncia de la misma manera.
+
 ## 2026-12-27 — Firmware 4.52 (stable): la contraseña Wi-Fi ya no se devuelve
 
 - La página web de configuración ya no devuelve la contraseña Wi-Fi al navegador.

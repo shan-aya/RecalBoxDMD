@@ -8,6 +8,12 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-28 — Firmware 4.53: access point when the Wi-Fi password is rejected
+
+- A configured DMD whose Wi-Fi password is rejected (changed or mistyped) reopens its access point for 3 minutes: the screen and the page explain why, and the password can be typed again from a phone.
+- With no input after 3 minutes, the DMD restarts and plays its playlist as before. No access point when the network is absent.
+- A visible network that turns the DMD away for another reason (device filtering, for instance) is reported the same way.
+
 ## 2026-12-27 — Firmware 4.52 (stable): Wi-Fi password no longer sent back
 
 - The web configuration page no longer sends the Wi-Fi password back to the browser.

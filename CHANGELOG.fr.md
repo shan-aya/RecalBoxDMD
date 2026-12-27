@@ -8,6 +8,12 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-28 — Firmware 4.53 : point d'accès quand le mot de passe Wi-Fi est refusé
+
+- Un DMD déjà configuré dont le mot de passe Wi-Fi est refusé (changé ou mal tapé) rouvre son point d'accès pendant 3 minutes : l'écran et la page l'expliquent, et le mot de passe peut être retapé depuis un téléphone.
+- Sans saisie au bout de 3 minutes, le DMD redémarre et joue sa playlist comme avant. Aucun point d'accès si le réseau est absent.
+- Un réseau visible qui refuse le DMD pour une autre raison (filtrage des appareils, par exemple) est annoncé de la même façon.
+
 ## 2026-12-27 — Firmware 4.52 (stable) : le mot de passe Wi-Fi n'est plus renvoyé
 
 - La page web de configuration ne renvoie plus le mot de passe Wi-Fi au navigateur.
