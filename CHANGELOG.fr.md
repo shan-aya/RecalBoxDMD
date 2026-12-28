@@ -8,6 +8,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-28 — Boîte à outils 253156 : mise à jour d'une installation sur Raspberry Pi
+
+- « Mettre à jour mon installation », l'outil de cache, la vérification de la carte du Pi et le Mode 17 lisent le dossier de contenu configuré sur le Pi (/media/dmd par exemple) au lieu de supposer /opt/recalboxdmd/sd (erreur « pas de dossier systems »).
+- La mise à jour ne s'arrête plus sur « consoles non concernées modifiées : caches restaurés » quand le cache contient déjà des noms qui ne diffèrent que par la casse d'une lettre accentuée.
+
 ## 2026-12-28 — Firmware 4.53 : point d'accès quand le mot de passe Wi-Fi est refusé
 
 - Un DMD déjà configuré dont le mot de passe Wi-Fi est refusé (changé ou mal tapé) rouvre son point d'accès pendant 3 minutes : l'écran et la page l'expliquent, et le mot de passe peut être retapé depuis un téléphone.

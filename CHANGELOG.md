@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-28 — Toolkit 253156: updating a Raspberry Pi installation
+
+- "Update my installation", the cache tool, the Pi card check and Mode 17 now read the content folder configured on the Pi (/media/dmd for instance) instead of assuming /opt/recalboxdmd/sd ("no systems folder" error).
+- The update no longer stops with "untouched consoles were modified: caches restored" when the cache already holds names that differ only by the case of an accented letter.
+
 ## 2026-12-28 — Firmware 4.53: access point when the Wi-Fi password is rejected
 
 - A configured DMD whose Wi-Fi password is rejected (changed or mistyped) reopens its access point for 3 minutes: the screen and the page explain why, and the password can be typed again from a phone.

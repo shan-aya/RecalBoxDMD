@@ -8,6 +8,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-28 — Caja de herramientas 253156: actualizar una instalación en Raspberry Pi
+
+- «Actualizar mi instalación», la herramienta de caché, la comprobación de la tarjeta de la Pi y el Modo 17 leen la carpeta de contenido configurada en la Pi (por ejemplo /media/dmd) en lugar de suponer /opt/recalboxdmd/sd (error «no hay carpeta systems»).
+- La actualización ya no se detiene con «consolas no afectadas modificadas: cachés restauradas» cuando la caché ya contiene nombres que solo difieren en la mayúscula de una letra acentuada.
+
 ## 2026-12-28 — Firmware 4.53: punto de acceso cuando se rechaza la contraseña Wi-Fi
 
 - Un DMD ya configurado cuya contraseña Wi-Fi es rechazada (cambiada o mal escrita) vuelve a abrir su punto de acceso durante 3 minutos: la pantalla y la página lo explican, y la contraseña se puede volver a escribir desde un teléfono.

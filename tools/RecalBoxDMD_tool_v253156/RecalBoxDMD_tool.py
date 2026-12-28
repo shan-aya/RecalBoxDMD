@@ -4019,8 +4019,9 @@ def collect_games_for_folder(systems_dir: Path, folder: str):
     return result
 
 
-def _write_cache_binary(data: dict, output_path: Path):
-    """Ecrit un games_cache.bin avec index bigramme 702 entrees."""
+def _write_cache_binary(data: dict, output_path: Path, lower: bool = True):
+    """Ecrit un games_cache.bin avec index bigramme 702 entrees.
+    lower=False : noms ecrits tels quels (mise a jour d'un cache existant : les consoles non touchees doivent rester identiques)."""
     total_systems = len(data)
     total_games = sum(len(gl) for by_idx in data.values() for gl in by_idx.values())
 
@@ -4044,7 +4045,7 @@ def _write_cache_binary(data: dict, output_path: Path):
                 continue
             idx_offsets[li] = HEADER_SIZE + len(data_buf)
             for gamename, gtype in games:
-                name_bytes = gamename.lower().encode("utf-8") + b"\x00"
+                name_bytes = (gamename.lower() if lower else gamename).encode("utf-8") + b"\x00"
                 data_buf += bytes([gtype]) + name_bytes
 
         for li in range(NB_IDX):

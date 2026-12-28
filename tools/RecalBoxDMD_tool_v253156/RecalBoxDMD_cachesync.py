@@ -185,7 +185,7 @@ def render_games(data: "OrderedDict[str, Dict[int, List[Tuple[str, int]]]]", tmp
     except OSError:
         pass
     with contextlib.redirect_stdout(io.StringIO()):
-        tool._write_cache_binary(data, tmp)
+        tool._write_cache_binary(data, tmp, lower=False)   # noms deja en minuscules (games_by_idx) ou relus du cache : ne pas les retoucher
     if not Path(tmp).is_file():      # aucune console : le toolkit n'ecrit alors AUCUN fichier (comme build_cache) -> pas de games_cache.bin
         return b""
     b = Path(tmp).read_bytes()

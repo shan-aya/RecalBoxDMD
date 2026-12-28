@@ -1116,6 +1116,20 @@ def run_remote(c, cmd: str, log=None, sudo_pw: str = "", timeout: float = 1800.0
     return chan.recv_exit_status(), out
 
 
+PI_DEFAULT_SD = "/opt/recalboxdmd/sd"
+
+
+def remote_sd_root(c) -> str:
+    """Dossier de contenu REELLEMENT configure sur le Pi (DMD_SD de /etc/default/recalboxdmd) : /media/dmd quand le contenu est sur sa partition. Repli sur le defaut d'install.sh
+    (Pi neuf, fichier absent ou valeur inutilisable dans une commande)."""
+    _code, out = run_remote(c, "sed -n 's/^DMD_SD=//p' /etc/default/recalboxdmd 2>/dev/null", None, timeout=30)
+    lines = [ln.strip().strip("\"'") for ln in out.splitlines() if ln.strip()]
+    v = lines[-1] if lines else ""
+    if v.startswith("/") and not set(v) & set("\"'$`\\ ;&|<>()*?"):
+        return v.rstrip("/") or PI_DEFAULT_SD
+    return PI_DEFAULT_SD
+
+
 def upload_payload(c, payload: Path, stage: str, config_seed: str = "", log=None) -> None:
     sftp = c.open_sftp()
     try:
