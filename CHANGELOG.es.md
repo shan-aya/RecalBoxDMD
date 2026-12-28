@@ -8,6 +8,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-28 — Demonio Pi 4.25 (estable)
+
+- Corrige un fallo (el programa se reiniciaba) cuando llegan muchas peticiones a la vez a la Pi, por ejemplo durante un envío de logotipos.
+- La página Wi-Fi ya no devuelve la contraseña (campo vacío = se conserva para la misma red).
+
 ## 2026-12-28 — Caja de herramientas 253156: actualizar una instalación en Raspberry Pi
 
 - «Actualizar mi instalación», la herramienta de caché, la comprobación de la tarjeta de la Pi y el Modo 17 leen la carpeta de contenido configurada en la Pi (por ejemplo /media/dmd) en lugar de suponer /opt/recalboxdmd/sd (error «no hay carpeta systems»).

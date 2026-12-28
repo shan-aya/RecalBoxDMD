@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-28 — Pi daemon 4.25 (stable)
+
+- Fixes a crash (the program restarted) when many requests reached the Pi at the same time, for instance while logos were being sent.
+- The Wi-Fi page no longer sends the password back (empty field = kept for the same network).
+
 ## 2026-12-28 — Toolkit 253156: updating a Raspberry Pi installation
 
 - "Update my installation", the cache tool, the Pi card check and Mode 17 now read the content folder configured on the Pi (/media/dmd for instance) instead of assuming /opt/recalboxdmd/sd ("no systems folder" error).

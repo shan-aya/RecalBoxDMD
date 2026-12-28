@@ -8,6 +8,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-28 — Démon Pi 4.25 (stable)
+
+- Corrige un plantage (redémarrage du programme) quand de nombreuses requêtes arrivent en même temps sur le Pi, par exemple pendant un envoi de logos.
+- La page Wi-Fi ne renvoie plus le mot de passe (champ vide = conservé pour le même réseau).
+
 ## 2026-12-28 — Boîte à outils 253156 : mise à jour d'une installation sur Raspberry Pi
 
 - « Mettre à jour mon installation », l'outil de cache, la vérification de la carte du Pi et le Mode 17 lisent le dossier de contenu configuré sur le Pi (/media/dmd par exemple) au lieu de supposer /opt/recalboxdmd/sd (erreur « pas de dossier systems »).
