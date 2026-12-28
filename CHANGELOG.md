@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-28 — Toolkit 253157 (alpha)
+
+- Same content as 253155, renumbered so that the alpha stays above the stable 253156.
+
 ## 2026-12-28 — Firmware 4.62 (alpha): access point after a requested restart too
 
 - Rejected Wi-Fi password: the access point also opens after a requested restart (web page, tool), no longer only after unplugging.

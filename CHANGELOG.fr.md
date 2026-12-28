@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-28 — Boîte à outils 253157 (alpha)
+
+- Même contenu que la 253155, renumérotée pour que l'alpha reste au-dessus de la stable 253156.
+
 ## 2026-12-28 — Firmware 4.62 (alpha) : point d'accès aussi après un redémarrage demandé
 
 - Mot de passe Wi-Fi refusé : le point d'accès s'ouvre aussi après un redémarrage demandé (page web, outil), et plus seulement après un débranchement.

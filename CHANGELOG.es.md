@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-28 — Caja de herramientas 253157 (alpha)
+
+- Mismo contenido que la 253155, renumerada para que la alpha quede por encima de la estable 253156.
+
 ## 2026-12-28 — Firmware 4.62 (alpha): punto de acceso también tras un reinicio solicitado
 
 - Contraseña Wi-Fi rechazada: el punto de acceso se abre también tras un reinicio solicitado (página web, herramienta), ya no solo al desenchufar.
