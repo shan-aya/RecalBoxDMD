@@ -10,6 +10,12 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-30 — Scripts Recalbox lote 27: récords, nombres y puestos
+
+- Las iniciales de los récords ya se leen en los juegos que las guardan comprimidas (Marble Madness, Road Runner, Gauntlet, Hot Chase, Solar Quest…).
+- Centipede, Millipede, Cloak & Dagger, Punch-Out!! y Super Punch-Out!!: las puntuaciones guardadas muestran su puesto real en lugar de empezar en el 1.º.
+- Para aprovecharlo, reinstala los scripts Recalbox (Modo 9 de la caja de herramientas) y reinicia la Recalbox.
+
 ## 2026-12-28 — Caja de herramientas 253157 (alpha)
 
 - Mismo contenido que la 253155, renumerada para que la alpha quede por encima de la estable 253156.

@@ -1031,7 +1031,8 @@
       "rel_offset": 0,
       "kind": "text",
       "id": "NAME",
-      "size": 2
+      "size": 2,
+      "base": 32
      },
      {
       "rel_offset": 2,
@@ -2928,7 +2929,13 @@
       "size": 6,
       "charset": "charconv",
       "ascii_offset": -374,
-      "ascii_step": 4
+      "ascii_step": 4,
+      "mask": [
+       "000011111111111100000000000000000000000000000000",
+       "000000000000000000001111111111110000000000000000",
+       "000000000000000000000000000000000000111111111111"
+      ],
+      "unit": 16
      },
      {
       "rel_offset": 9,
@@ -6158,7 +6165,8 @@
       "kind": "text",
       "id": "NAME",
       "size": 2,
-      "charset": "charconv"
+      "charset": "charconv",
+      "base": 40
      }
     ]
    }
@@ -6575,7 +6583,12 @@
       "kind": "text",
       "id": "NAME",
       "size": 4,
-      "ascii_offset": 65
+      "ascii_offset": 65,
+      "mask": [
+       "00001111110000000000000000000000",
+       "00000000001111110000000000000000",
+       "00000000000000000000000000111111"
+      ]
      },
      {
       "rel_offset": 4,
@@ -7682,7 +7695,11 @@
       "kind": "text",
       "id": "NAME",
       "size": 12,
-      "charset": "cs_captaven"
+      "charset": "cs_captaven",
+      "mask": [
+       "111111111111111100000000000000001111111111111111000000000000000011111111111111110000000000000000"
+      ],
+      "unit": 16
      },
      {
       "rel_offset": 16,
@@ -8214,6 +8231,7 @@
   "alias_of": "centiped"
  },
  "centiped": {
+  "first_rank": 4,
   "expected_size": 30,
   "entries": [
    {
@@ -8834,6 +8852,7 @@
   }
  },
  "cloak": {
+  "first_rank": 11,
   "expected_size": 160,
   "entries": [
    {
@@ -13210,7 +13229,12 @@
       "id": "NAME",
       "size": 3,
       "charset": "charconv",
-      "ascii_offset": 64
+      "ascii_offset": 64,
+      "mask": [
+       "000111110000000000000000",
+       "000000000001111100000000",
+       "000000000000000000011111"
+      ]
      },
      {
       "rel_offset": 3,
@@ -13616,7 +13640,8 @@
       "kind": "text",
       "id": "NAME",
       "size": 2,
-      "charset": "explorer"
+      "charset": "explorer",
+      "base": 32
      },
      {
       "rel_offset": 2,
@@ -16065,7 +16090,8 @@
       "kind": "text",
       "id": "WARRIORS NAME",
       "size": 2,
-      "charset": "gauntlet"
+      "charset": "gauntlet",
+      "base": 40
      }
     ]
    }
@@ -18628,7 +18654,12 @@
       "id": "NAME",
       "size": 3,
       "charset": "hotchase",
-      "ascii_offset": 48
+      "ascii_offset": 48,
+      "mask": [
+       "111111000000000000000000",
+       "000000111111000000000000",
+       "000000000000111111000000"
+      ]
      },
      {
       "rel_offset": 7,
@@ -21955,7 +21986,8 @@
       "kind": "text",
       "id": "NAME",
       "size": 2,
-      "charset": "marble"
+      "charset": "marble",
+      "base": 40
      }
     ]
    }
@@ -22994,6 +23026,7 @@
   "alias_of": "milliped"
  },
  "milliped": {
+  "first_rank": 4,
   "expected_size": 31,
   "entries": [
    {
@@ -26068,7 +26101,10 @@
        "kind": "text",
        "id": "NAME",
        "size": 12,
-       "charset": "cs_outzone"
+       "charset": "cs_outzone",
+       "mask": [
+        "111111110000000000000000000000001111111100000000000000000000000011111111000000000000000000000000"
+       ]
       },
       {
        "rel_offset": 12,
@@ -27973,7 +28009,8 @@
       "id": "NAME",
       "size": 2,
       "charset": "charconv",
-      "ascii_offset": 64
+      "ascii_offset": 64,
+      "base": 32
      },
      {
       "rel_offset": 2,
@@ -28381,6 +28418,7 @@
   "alias_of": "punchout"
  },
  "punchout": {
+  "first_rank": 41,
   "expected_size": 80,
   "entries": [
    {
@@ -29082,7 +29120,7 @@
     "fields": [
      {
       "rel_offset": 0,
-      "kind": "text",
+      "kind": "raw",
       "id": "SCORE",
       "size": 8,
       "ascii_offset": 48
@@ -29699,7 +29737,8 @@
       "kind": "text",
       "id": "NAME",
       "size": 2,
-      "charset": "roadrunn"
+      "charset": "roadrunn",
+      "base": 40
      }
     ]
    }
@@ -32674,7 +32713,12 @@
       "id": "NAME",
       "size": 4,
       "charset": "solarq",
-      "ascii_offset": 32
+      "ascii_offset": 32,
+      "mask": [
+       "00000000001111110000000000000000",
+       "00111111110000000000000000000000",
+       "00000000000000000000000000111111"
+      ]
      },
      {
       "rel_offset": 4,
@@ -33717,6 +33761,7 @@
   "alias_of": "spnchoutj"
  },
  "spnchoutj": {
+  "first_rank": 21,
   "expected_size": 240,
   "entries": [
    {
@@ -40174,7 +40219,8 @@
       "kind": "text",
       "id": "NAME",
       "size": 2,
-      "charset": "xybots"
+      "charset": "xybots",
+      "base": 40
      }
     ]
    }

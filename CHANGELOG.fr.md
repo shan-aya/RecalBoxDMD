@@ -10,6 +10,12 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-30 — Scripts Recalbox lot 27 : hi-score, noms et rangs
+
+- Initiales des hi-scores lisibles sur les jeux qui les enregistrent sous forme compactée (Marble Madness, Road Runner, Gauntlet, Hot Chase, Solar Quest…).
+- Centipede, Millipede, Cloak & Dagger, Punch-Out!! et Super Punch-Out!! : les scores enregistrés portent leur vrai rang au lieu d'être affichés à partir du 1er.
+- Pour en profiter, réinstalle les scripts Recalbox (Mode 9 de la boîte à outils) puis redémarre la Recalbox.
+
 ## 2026-12-28 — Boîte à outils 253157 (alpha)
 
 - Même contenu que la 253155, renumérotée pour que l'alpha reste au-dessus de la stable 253156.

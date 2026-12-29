@@ -2,7 +2,11 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v8
+# Version actuelle : v9
+#
+# v9 - 2026-12-30 - safe-modify - Noms en base-40/base-32 et noms a bitmask
+#   (illisibles jusque-la). Rang de depart "first_rank" (le .hi de certains
+#   jeux ne contient que les rangs 4+, 21+... affiches a tort comme 1er).
 #
 # v8 - 2026-12-27 - safe-modify - Champs "int3" : demi-octets reordonnes
 #   (nibble_order) et chiffres decales (char_add).
@@ -371,12 +375,46 @@ def decode_int(data, off, field):
     return v * scale
 
 
+def decode_packed_name(raw, field, cs):
+    """v9 -- nom compacte : 3 lettres en base 40 ou 32 (gros poids d'abord),
+    ou caracteres decoupes bit a bit (mask)."""
+    cs = cs or {}
+    out = []
+    if field.get("base"):
+        base = field["base"]
+        v = int.from_bytes(raw, "big")
+        for d in (v // (base * base) % base, v // base % base, v % base):
+            if str(d) in cs:
+                out.append(cs[str(d)])
+            elif d <= 26:
+                out.append(chr(64 + d) if d else " ")
+        return "".join(out)
+    bits = "".join(format(b, "08b") for b in raw)
+    unit = field.get("unit", 8)
+    step = field.get("ascii_step") or 1
+    offset = field.get("ascii_offset", 0)
+    for mask in field["mask"]:
+        sel = "".join(b for b, m in zip(bits, mask) if m == "1")
+        head = len(sel) % unit
+        chunks = ([sel[:head]] if head else []) + [sel[i:i + unit] for i in range(head, len(sel), unit)]
+        for chunk in chunks:
+            v = int(chunk, 2)
+            if str(v) in cs:
+                out.append(cs[str(v)])
+            else:
+                c = v // step + offset
+                out.append(chr(c) if 32 <= c < 127 else "")
+    return "".join(out)
+
+
 def decode_text(data, off, field, charsets):
     size = field["size"]
     raw = data[off:off + size]
     if len(raw) < size:
         return ""
     raw = shape_bytes(raw, field)
+    if field.get("base") or field.get("mask"):
+        return decode_packed_name(raw, field, charsets.get(field.get("charset")))
     if field.get("nibble_skip"):
         hexs = skip_nibbles(raw.hex(), field["nibble_skip"])
         raw = bytes.fromhex(hexs[:len(hexs) // 2 * 2])
@@ -517,7 +555,7 @@ def main():
 
     all_results.sort(key=lambda t: -t[0])
     lines = []
-    for i, (score, name) in enumerate(all_results[:MAX_ENTRIES], start=1):
+    for i, (score, name) in enumerate(all_results[:MAX_ENTRIES], start=entry.get("first_rank", 1)):
         lines.append(f"{i} {clean_name(name)} {score}")
     print("|".join(lines))
 

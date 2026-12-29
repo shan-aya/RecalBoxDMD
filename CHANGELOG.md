@@ -10,6 +10,12 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-30 — Recalbox scripts bundle 27: hi-score names and ranks
+
+- Hi-score initials are now readable for games that store them packed (Marble Madness, Road Runner, Gauntlet, Hot Chase, Solar Quest…).
+- Centipede, Millipede, Cloak & Dagger, Punch-Out!! and Super Punch-Out!!: saved scores now show their real rank instead of starting at 1st.
+- To get this, reinstall the Recalbox scripts (toolkit Mode 9), then restart the Recalbox.
+
 ## 2026-12-28 — Toolkit 253157 (alpha)
 
 - Same content as 253155, renumbered so that the alpha stays above the stable 253156.
