@@ -8,6 +8,12 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-30 — Scripts Recalbox lot 26 : hi-score, noms et rangs
+
+- Initiales des hi-scores lisibles sur les jeux qui les enregistrent sous forme compactée (Marble Madness, Road Runner, Gauntlet, Hot Chase, Solar Quest…).
+- Centipede, Millipede, Cloak & Dagger, Punch-Out!! et Super Punch-Out!! : les scores enregistrés portent leur vrai rang au lieu d'être affichés à partir du 1er.
+- Pour en profiter, réinstalle les scripts Recalbox (Mode 9 de la boîte à outils) puis redémarre la Recalbox.
+
 ## 2026-12-28 — Démon Pi 4.25 (stable)
 
 - Corrige un plantage (redémarrage du programme) quand de nombreuses requêtes arrivent en même temps sur le Pi, par exemple pendant un envoi de logos.
