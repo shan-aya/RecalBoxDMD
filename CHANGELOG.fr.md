@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-30 — Boîte à outils 253161 (alpha)
+
+- Installation (Mode 1) sur ESP32 : les pages de l'interface web, les fonds des widgets et les objets flottants sont désormais copiés sur la carte microSD. Sans cela, un DMD au Wi-Fi faible affichait « Pages de l'interface absentes de la carte SD ».
+
 ## 2026-12-30 — Scripts Recalbox lot 27 : hi-score, noms et rangs
 
 - Initiales des hi-scores lisibles sur les jeux qui les enregistrent sous forme compactée (Marble Madness, Road Runner, Gauntlet, Hot Chase, Solar Quest…).

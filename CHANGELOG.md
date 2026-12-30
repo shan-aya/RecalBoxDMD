@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-30 — Toolkit 253161 (alpha)
+
+- Installation (Mode 1) on ESP32: the web interface pages, widget backgrounds and floating objects are now copied to the microSD card. Without this, a DMD with weak Wi-Fi showed the “interface pages missing from the SD card” page.
+
 ## 2026-12-30 — Recalbox scripts bundle 27: hi-score names and ranks
 
 - Hi-score initials are now readable for games that store them packed (Marble Madness, Road Runner, Gauntlet, Hot Chase, Solar Quest…).

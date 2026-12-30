@@ -2,8 +2,11 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v218
+# Version actuelle : v219
 #
+# v219 - 2026-12-30 - safe-modify - build 253161 : Mode 1 (avec et sans Recalbox, cible ESP32) : copie sur la carte SD le paquet de pages web, les fonds des widgets et les sprites
+#   (toolkit.install_widget_assets), comme le Mode 1 en ligne de commande. Manquait depuis la v150 (seul l'en-tete avait change) : sans Wi-Fi fiable, le DMD affichait
+#   « Pages de l'interface absentes de la carte SD ». Scope: toolkit
 # v218 - 2026-12-27 - safe-modify - build 253151 : meme code que 253149, numero au-dessus de la stable 253150. Scope: toolkit
 # v217 - 2026-12-27 - safe-modify - build 253149 : Personnalisation, les bandeaux (absents du Pi, index du Pi, logos disponibles) s'empilent au lieu de se remplacer (voir RecalBoxDMD_custom_logos_gui.py). Scope: toolkit
 # v216 - 2026-12-27 - safe-modify - build 253149 : installation ESP32 = FLASH DU FIRMWARE PAR USB EN 1re ETAPE (RecalBoxDMD_flash / _flash_gui), puis ecran bloquant « mettez la carte microSD dans ce PC »,
@@ -1594,7 +1597,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "253157"      # canal ALPHA : contenu de la 253155, renumerote au-dessus de la stable 253156
+TOOLKIT_RELEASE_VERSION = "253161"      # le Mode 1 copie les pages web sur la carte microSD
 def _feature_visible(name: str) -> bool:
     """v193 -- visibilite d'une fonction selon son ETIQUETTE DE MATURITE (RecalBoxDMD_tool.FEATURE_MATURITY) ; en cas d'erreur d'import : masquee (jamais une fonction non validee par accident)."""
     try:
@@ -14643,8 +14646,10 @@ class RetroBoxLEDGui:
         self._guide_open_questions()
         self._guide_q("flash")
         try:
-            if self._prompt_flash_dialog() is None:
+            flash_result = self._prompt_flash_dialog()
+            if flash_result is None:
                 return False
+            self._mode1_flashed = (flash_result == "flashed")     # v219 : canal des pages web a copier (voir _mode1_copy_widget_assets)
         except ImportError as e:
             print(f"[GUI] Flash USB indisponible ({e}) : installation sans cette etape.")
         self._guide_q("card")
@@ -15911,6 +15916,22 @@ class RetroBoxLEDGui:
                 self._pi_final_msg = str(e)
         print("[GUI] DONE mode 1")
 
+    def _mode1_copy_widget_assets(self, toolkit, sd_dir) -> None:
+        """v219 : paquet de pages web + fonds des widgets + sprites -> dossier de travail (copie ensuite sur la carte). Best-effort : en cas d'echec, le DMD les telecharge lui-meme au demarrage.
+        Firmware flashe pendant ce lancement : canal de ce toolkit ; sinon canal du DMD vise (comme le Mode 1 en ligne de commande)."""
+        try:
+            channel = toolkit.ACTIVE_CHANNEL if getattr(self, "_mode1_flashed", False) else toolkit.target_channel()
+            manifest = toolkit.fetch_update_manifest(channel=channel)
+            if not toolkit.widget_assets_plan(manifest):
+                print("[GUI] Pages web et fonds des widgets : manifeste GitHub injoignable (le DMD les telechargera lui-meme, Wi-Fi requis)")
+                return
+            done, skipped, failed = toolkit.install_widget_assets(sd_dir, manifest=manifest, base=toolkit.widget_assets_base(channel))
+            print(f"[GUI] Pages web et fonds des widgets ({channel}) : {len(done)} copie(s), {len(skipped)} deja present(s), {len(failed)} echec(s)")
+            if failed:
+                print("[GUI]   non copies (le DMD les telechargera lui-meme, Wi-Fi requis) : " + ", ".join(failed))
+        except Exception as e:   # noqa: BLE001
+            print(f"[GUI] Pages web et fonds des widgets : {type(e).__name__}: {e} (le DMD les telechargera lui-meme)")
+
     def _mode1_boot_anims_gifs_playlist(self, toolkit, sd_dir) -> bool:
         """Fin commune des deux pages de l'onglet Installation : animations de demarrage, banque de GIFs (pack GitHub + GIFs perso), playlist par defaut.
         Renvoie True si l'utilisateur a demande l'arret (le pipeline s'arrete alors)."""
@@ -15928,6 +15949,9 @@ class RetroBoxLEDGui:
                     print(f"[GUI] Animation de demarrage {_ba_name} : {_ba_msg} (le DMD la telechargera lui-meme)")
             except Exception as e:
                 print(f"[GUI] Animations de demarrage : {type(e).__name__}: {e} (le DMD les telechargera lui-meme)")
+
+        if not toolkit.PAUSE.should_stop() and not self._target_is_pi():
+            self._mode1_copy_widget_assets(toolkit, sd_dir)
 
         if toolkit.PAUSE.should_stop():
             print("[GUI] Stop demandé.")
