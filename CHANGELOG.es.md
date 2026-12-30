@@ -8,6 +8,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-30 — Scripts Recalbox lote 30: récords a cero
+
+- Un juego cuyo emulador guardó una tabla vacía ya no muestra líneas «? 0»: aparece la tabla de fábrica cuando se conoce, y si no la tabla de relleno.
+- Para aprovecharlo, reinstala los scripts Recalbox (Modo 9 de la caja de herramientas) y reinicia la Recalbox.
+
 ## 2026-12-30 — Scripts Recalbox lote 28: 88 tablas de récords más
 
 - 88 juegos MAME muestran ahora su tabla de puntuaciones de fábrica en lugar de la tabla de relleno, mientras no se haya guardado ninguna puntuación en tu Recalbox.
