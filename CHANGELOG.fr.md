@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-30 — Scripts Recalbox lot 29 : 88 tables de hi-score en plus
+
+- 88 jeux MAME affichent maintenant leur table de scores d'origine au lieu du tableau factice, tant qu'aucun score n'a été enregistré sur ta Recalbox.
+- Pour en profiter, réinstalle les scripts Recalbox (Mode 9 de la boîte à outils) puis redémarre la Recalbox.
+
 ## 2026-12-30 — Boîte à outils 253161 (alpha)
 
 - Installation (Mode 1) sur ESP32 : les pages de l'interface web, les fonds des widgets et les objets flottants sont désormais copiés sur la carte microSD. Sans cela, un DMD au Wi-Fi faible affichait « Pages de l'interface absentes de la carte SD ».

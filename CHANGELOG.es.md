@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-30 — Scripts Recalbox lote 29: 88 tablas de récords más
+
+- 88 juegos MAME muestran ahora su tabla de puntuaciones de fábrica en lugar de la tabla de relleno, mientras no se haya guardado ninguna puntuación en tu Recalbox.
+- Para aprovecharlo, reinstala los scripts Recalbox (Modo 9 de la caja de herramientas) y reinicia la Recalbox.
+
 ## 2026-12-30 — Caja de herramientas 253161 (alpha)
 
 - Instalación (Modo 1) en ESP32: las páginas de la interfaz web, los fondos de los widgets y los objetos flotantes ahora se copian en la tarjeta microSD. Sin ello, un DMD con Wi-Fi débil mostraba la página de «páginas de la interfaz ausentes de la tarjeta SD».
