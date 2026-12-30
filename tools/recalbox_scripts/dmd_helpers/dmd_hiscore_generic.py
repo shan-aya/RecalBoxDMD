@@ -2,7 +2,11 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v9
+# Version actuelle : v10
+#
+# v10 - 2026-12-30 - safe-modify - Un .hi dont TOUS les scores sont a 0 (fichier
+#   vide ecrit par l'emulateur) n'affiche plus rien : il masquait la table
+#   verifiee (dariusg sur RB1 : cinq lignes "? 0").
 #
 # v9 - 2026-12-30 - safe-modify - Noms en base-40/base-32 et noms a bitmask
 #   (illisibles jusque-la). Rang de depart "first_rank" (le .hi de certains
@@ -550,7 +554,8 @@ def main():
         elif mode == "separate":
             all_results.extend(decode_separate(data, group, charsets))
 
-    if not all_results:
+    # v10 -- aucun score non nul : table pas encore installee, laisser le repli
+    if not any(score for score, _ in all_results):
         return
 
     all_results.sort(key=lambda t: -t[0])
