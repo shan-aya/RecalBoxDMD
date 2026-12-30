@@ -8,6 +8,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-30 — Caja de herramientas 253160
+
+- Instalación (Modo 1) en ESP32: las páginas de la interfaz web, los fondos de los widgets y los objetos flotantes ahora se copian en la tarjeta microSD. Sin ello, un DMD con Wi-Fi débil mostraba la página de «páginas de la interfaz ausentes de la tarjeta SD».
+
 ## 2026-12-30 — Scripts Recalbox lote 26: récords, nombres y puestos
 
 - Las iniciales de los récords ya se leen en los juegos que las guardan comprimidas (Marble Madness, Road Runner, Gauntlet, Hot Chase, Solar Quest…).
