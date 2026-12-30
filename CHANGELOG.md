@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-30 — Recalbox scripts bundle 28: 88 more hi-score tables
+
+- 88 MAME games now show their factory score table instead of the placeholder, as long as no score has been saved on your Recalbox.
+- To get this, reinstall the Recalbox scripts (toolkit Mode 9), then restart the Recalbox.
+
 ## 2026-12-30 — Toolkit 253160
 
 - Installation (Mode 1) on ESP32: the web interface pages, widget backgrounds and floating objects are now copied to the microSD card. Without this, a DMD with weak Wi-Fi showed the “interface pages missing from the SD card” page.

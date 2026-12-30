@@ -49131,5 +49131,1042 @@
     ],
     "source": "campagne attract_multishot_rb2.py (capture attract-mode sans credit sur RB2, 8 tirs espaces de 12s), table RANKING captee a la 7e capture (~74s) -- seul resultat positif sur 196 jeux cibles",
     "date": "2026-09-08"
+  },
+  "mame0287_1942p": {
+    "lines": [
+      "1 CAPCOM 40000",
+      "2 ALL 35000",
+      "3 RIGHT 30000",
+      "4 RESERVED 25000",
+      "5 EXEDEXES 20000",
+      "6 VULGUS 9999",
+      "7 SONSON 8888",
+      "8 HIGEMARU 7777",
+      "9 EXEDEXES 6666"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_amigo2": {
+    "lines": [
+      "1 ? 10000",
+      "2 ? 10000",
+      "3 ? 10000",
+      "4 ? 10000",
+      "5 ? 10000",
+      "6 ? 10000",
+      "7 ? 10000",
+      "8 ? 10000",
+      "9 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_apb2": {
+    "lines": [
+      "1 D 10000",
+      "2 M 9500",
+      "3 A 9000",
+      "4 M 8500",
+      "5 B 8000",
+      "6 H 7500",
+      "7 E 7000",
+      "8 R 6500",
+      "9 C 6500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_apb3": {
+    "lines": [
+      "1 D 10000",
+      "2 M 9500",
+      "3 A 9000",
+      "4 M 8500",
+      "5 B 8000",
+      "6 H 7500",
+      "7 E 7000",
+      "8 R 6500",
+      "9 C 6500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_apb4": {
+    "lines": [
+      "1 D 10000",
+      "2 M 9500",
+      "3 A 9000",
+      "4 M 8500",
+      "5 B 8000",
+      "6 H 7500",
+      "7 E 7000",
+      "8 R 6500",
+      "9 C 6500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_apb5": {
+    "lines": [
+      "1 D 10000",
+      "2 M 9500",
+      "3 A 9000",
+      "4 M 8500",
+      "5 B 8000",
+      "6 H 7500",
+      "7 E 7000",
+      "8 R 6500",
+      "9 D 6500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_apb6": {
+    "lines": [
+      "1 D 10000",
+      "2 M 9500",
+      "3 A 9000",
+      "4 M 8500",
+      "5 B 8000",
+      "6 H 7500",
+      "7 E 7000",
+      "8 R 6500",
+      "9 D 6500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_apbf": {
+    "lines": [
+      "1 D 10000",
+      "2 M 9500",
+      "3 A 9000",
+      "4 M 8500",
+      "5 B 8000",
+      "6 H 7500",
+      "7 E 7000",
+      "8 R 6500",
+      "9 C 6500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_apbg": {
+    "lines": [
+      "1 D 10000",
+      "2 M 9500",
+      "3 A 9000",
+      "4 M 8500",
+      "5 B 8000",
+      "6 H 7500",
+      "7 E 7000",
+      "8 R 6500",
+      "9 C 6500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_arkbloc3": {
+    "lines": [
+      "1 SSB 50000",
+      "2 SND 45000",
+      "3 TOR 40000",
+      "4 ONJ 35000",
+      "5 AKR 30000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_bagmanmc": {
+    "lines": [
+      "1 FANCHOIS 18900",
+      "2 GASTOUNET 17900",
+      "3 PIERROT 16000",
+      "4 JOJO 15100",
+      "5 J B 14200"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_battlcryc": {
+    "lines": [
+      "1 HOM 50000",
+      "2 EDA 40000",
+      "3 TAI 30000",
+      "4 SNO 20000",
+      "5 ONE 10000",
+      "6 ? 0"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_battlcryp": {
+    "lines": [
+      "1 HOM 50000",
+      "2 EDA 40000",
+      "3 TAI 30000",
+      "4 SNO 20000",
+      "5 ONE 10000",
+      "6 ? 0"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_block2": {
+    "lines": [
+      "1 JMJ 50000",
+      "2 KBJ 45000",
+      "3 LMG 40000",
+      "4 OMS 35000",
+      "5 PGJ 30000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_boscomd": {
+    "lines": [
+      "1 NN 20000",
+      "2 AA 20000",
+      "3 MM 20000",
+      "4 CC 20000",
+      "5 OO 20000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_boscomdo": {
+    "lines": [
+      "1 NN 20000",
+      "2 AA 20000",
+      "3 MM 20000",
+      "4 CC 20000",
+      "5 OO 20000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_caractn2": {
+    "lines": [
+      "1 HIS 10012",
+      "2 YON 7684",
+      "3 JOS 5328",
+      "4 YUI 3236",
+      "5 HIY 1982"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_cchasm1": {
+    "lines": [
+      "1 RES 21270",
+      "2 MWG 20000",
+      "3 DAD 18250",
+      "4 BLJ 18110",
+      "5 SDB 17970",
+      "6 JMC 17830",
+      "7 SRK 17690",
+      "8 BLJ 17550",
+      "9 MJN 17410"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_ckongalc": {
+    "lines": [
+      "1 ? 7650",
+      "2 ? 6100",
+      "3 ? 5950",
+      "4 ? 5050",
+      "5 ? 4300"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_ckonggx": {
+    "lines": [
+      "1 ? 7650",
+      "2 ? 6100",
+      "3 ? 5950",
+      "4 ? 5050",
+      "5 ? 4300"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_ckongo": {
+    "lines": [
+      "1 ? 7650",
+      "2 ? 6100",
+      "3 ? 5950",
+      "4 ? 5050",
+      "5 ? 4300"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_dariusg": {
+    "lines": [
+      "1 KAT 200000",
+      "2 KIK 100000",
+      "3 KRB 50000",
+      "4 VG 20000",
+      "5 TKY 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_dariusgj": {
+    "lines": [
+      "1 KAT 200000",
+      "2 KIK 100000",
+      "3 KRB 50000",
+      "4 VG 20000",
+      "5 TKY 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_dariusgu": {
+    "lines": [
+      "1 KAT 200000",
+      "2 KIK 100000",
+      "3 KRB 50000",
+      "4 VG 20000",
+      "5 TKY 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_dariusgx": {
+    "lines": [
+      "1 KAT 200000",
+      "2 KIK 100000",
+      "3 KRB 50000",
+      "4 VG 20000",
+      "5 TKY 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_digdug1": {
+    "lines": [
+      "1 OO 10000",
+      "2 CC 10000",
+      "3 MM 10000",
+      "4 AA 10000",
+      "5 NN 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_digdugat": {
+    "lines": [
+      "1 II 10000",
+      "2 RR 10000",
+      "3 AA 10000",
+      "4 TT 10000",
+      "5 AA 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_digdugat1": {
+    "lines": [
+      "1 II 10000",
+      "2 RR 10000",
+      "3 AA 10000",
+      "4 TT 10000",
+      "5 AA 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_dkongjre": {
+    "lines": [
+      "1 HAM 7650"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_dkongjrpb": {
+    "lines": [
+      "1 HAM 7650"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_donpachihk": {
+    "lines": [
+      "1 TAR 800000",
+      "2 ONE 700000",
+      "3 AV 600000",
+      "4 PFE 500000",
+      "5 LOR 400000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_donpachij": {
+    "lines": [
+      "1 TAR 800000",
+      "2 ONE 700000",
+      "3 AV 600000",
+      "4 PFE 500000",
+      "5 LOR 400000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_donpachikr": {
+    "lines": [
+      "1 TAR 800000",
+      "2 ONE 700000",
+      "3 AV 600000",
+      "4 PFE 500000",
+      "5 LOR 400000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_ffightblb": {
+    "lines": [
+      "1 NIN 20000",
+      "2 KNK 19000",
+      "3 SIN 18000",
+      "4 CAP 17000",
+      "5 CAP 16000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_forgottnua": {
+    "lines": [
+      "1 NIN 10000",
+      "2 EGW 9000",
+      "3 KOJ 8000",
+      "4 TAK 7000",
+      "5 MIK 6000",
+      "6 COM 5000",
+      "7 CAP 4000",
+      "8 COM 3000",
+      "9 CAP 2000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_galagamw": {
+    "lines": [
+      "1 NN 20000",
+      "2 AA 20000",
+      "3 MM 20000",
+      "4 CC 20000",
+      "5 OO 20000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_geminij": {
+    "lines": [
+      "1 VTG 50000",
+      "2 ORM 49270",
+      "3 KWN 48380",
+      "4 UST 47860",
+      "5 UYR 46900",
+      "6 SOY 45220",
+      "7 ANI 44760",
+      "8 WMB 43110",
+      "9 RAH 42490"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_gigawingjd": {
+    "lines": [
+      "1 PH 20000000",
+      "2 PX 19000000",
+      "3 ? 18000000",
+      "4 PX 17000000",
+      "5 H P 16000000",
+      "6 ? 15000000",
+      "7 H 14000000",
+      "8 H 13000000",
+      "9 ? 12000000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_gradius3j": {
+    "lines": [
+      "1 HM 57300",
+      "2 TOM 37500",
+      "3 YI 30000",
+      "4 MI 25000",
+      "5 MAI 20000",
+      "6 RIE 15000",
+      "7 TM 10000",
+      "8 JK 9000",
+      "9 SF 8000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_hellfire1": {
+    "lines": [
+      "1 ? 50000",
+      "2 ? 40000",
+      "3 ? 30000",
+      "4 ? 20000",
+      "5 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_hellfire1a": {
+    "lines": [
+      "1 777 50000",
+      "2 777 40000",
+      "3 777 30000",
+      "4 777 20000",
+      "5 777 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_hunchbak": {
+    "lines": [
+      "1 ? 50000",
+      "2 ? 50000",
+      "3 ? 50000",
+      "4 ? 50000",
+      "5 ? 50000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_hunchbaka": {
+    "lines": [
+      "1 ? 50000",
+      "2 ? 50000",
+      "3 ? 50000",
+      "4 ? 50000",
+      "5 ? 50000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_inthuntu": {
+    "lines": [
+      "1 TO 353600",
+      "2 TA 212804",
+      "3 KO 174001",
+      "4 KK 122203",
+      "5 TN 86300",
+      "6 ST 77700",
+      "7 AO 48601",
+      "8 YN 35000",
+      "9 NS 28500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_jackler": {
+    "lines": [
+      "1 A MORIOKA 20000",
+      "2 H SHIO 19980",
+      "3 H KOTANI 18850",
+      "4 M OZAWA 16400",
+      "5 M YOSHIDA 11310",
+      "6 H YAMASHIT 10560",
+      "7 H FUJIWARA 9090",
+      "8 H MIYAMOTO 9030",
+      "9 M SEKIGUCH 8690"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_junglers": {
+    "lines": [
+      "1 HIROSHITA 20000",
+      "2 INOUE 19980",
+      "3 NUMA 18850",
+      "4 FUJINAKA 16400",
+      "5 FUKUTAKE 11310",
+      "6 TAMOTSU 10560",
+      "7 OSHITA 9090",
+      "8 TSUDA 9030",
+      "9 MIYOSHI 8690"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_knockoutb": {
+    "lines": [
+      "1 ? 10000",
+      "2 ? 10000",
+      "3 ? 10000",
+      "4 ? 10000",
+      "5 ? 10000",
+      "6 ? 10000",
+      "7 ? 10000",
+      "8 ? 10000",
+      "9 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_knockoutc": {
+    "lines": [
+      "1 ? 10000",
+      "2 ? 10000",
+      "3 ? 10000",
+      "4 ? 10000",
+      "5 ? 10000",
+      "6 ? 10000",
+      "7 ? 10000",
+      "8 ? 10000",
+      "9 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_maguila": {
+    "lines": [
+      "1 SHI 11800"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_mappyj": {
+    "lines": [
+      "1 BEH 20000",
+      "2 UHO 19870",
+      "3 HOY 17560",
+      "4 DAP 12130",
+      "5 PYA 10320"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_marble2": {
+    "lines": [
+      "1 C R 14500",
+      "2 UFO 14000",
+      "3 GJL 13500",
+      "4 SKP 13000",
+      "5 PCT 12500",
+      "6 PTR 12000",
+      "7 JDH 11500",
+      "8 DAT 11000",
+      "9 JFS 10500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_marble3": {
+    "lines": [
+      "1 C R 14500",
+      "2 UFO 14000",
+      "3 GJL 13500",
+      "4 SKP 13000",
+      "5 PCT 12500",
+      "6 PTR 12000",
+      "7 JDH 11500",
+      "8 DAT 11000",
+      "9 JFS 10500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_marble4": {
+    "lines": [
+      "1 C R 14500",
+      "2 UFO 14000",
+      "3 GJL 13500",
+      "4 SKP 13000",
+      "5 PCT 12500",
+      "6 PTR 12000",
+      "7 JDH 11500",
+      "8 DAT 11000",
+      "9 JFS 10500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_marble5": {
+    "lines": [
+      "1 C R 14500",
+      "2 UFO 14000",
+      "3 GJL 13500",
+      "4 SKP 13000",
+      "5 PCT 12500",
+      "6 PTR 12000",
+      "7 JDH 11500",
+      "8 DAT 11000",
+      "9 JFS 10500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_mariobla": {
+    "lines": [
+      "1 AKI 12000",
+      "2 CHI 9000",
+      "3 SEI 8000",
+      "4 NAO 5400",
+      "5 IYO 3200"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_monkeyd": {
+    "lines": [
+      "1 ? 7650",
+      "2 ? 6100",
+      "3 ? 5950",
+      "4 ? 5050",
+      "5 ? 4300"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_mtrapb": {
+    "lines": [
+      "1 LWH 49720",
+      "2 DJS 47340",
+      "3 VIC 44130",
+      "4 MRK 37830",
+      "5 HAI 25650"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_mwalkbl": {
+    "lines": [
+      "1 MJ 50000",
+      "2 MJ 45000",
+      "3 MJ 40000",
+      "4 MJ 35000",
+      "5 MJ 30000",
+      "6 MJ 25000",
+      "7 MJ 20000",
+      "8 MJ 15000",
+      "9 MJ 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_pangba": {
+    "lines": [
+      "1 MS 100000",
+      "2 MK 80000",
+      "3 TU 70000",
+      "4 KH 60000",
+      "5 YN 50000",
+      "6 YK 40000",
+      "7 YF 30000",
+      "8 MN 20000",
+      "9 MM 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_panic2": {
+    "lines": [
+      "1 ? 3400"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_panic3": {
+    "lines": [
+      "1 ? 3400"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_panicger": {
+    "lines": [
+      "1 ? 3400"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_panich": {
+    "lines": [
+      "1 ? 3400"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_panzer": {
+    "lines": [
+      "1 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_phantom": {
+    "lines": [
+      "1 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_phantoma": {
+    "lines": [
+      "1 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_pipibibsbl": {
+    "lines": [
+      "1 ? 50000",
+      "2 ? 45000",
+      "3 ? 40000",
+      "4 ? 35000",
+      "5 ? 30000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_popeyeb2": {
+    "lines": [
+      "1 GET 32600",
+      "2 TJI 29700",
+      "3 HAM 24150",
+      "4 SF 23500",
+      "5 YOK 21150"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_popeyebl": {
+    "lines": [
+      "1 GET 32600",
+      "2 TJI 29700",
+      "3 HAM 24150",
+      "4 SF 23500",
+      "5 YOK 21150"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_rallys": {
+    "lines": [
+      "1 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_rallysa": {
+    "lines": [
+      "1 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_s1945bl": {
+    "lines": [
+      "1 ? 20000",
+      "2 ? 19000",
+      "3 ? 18000",
+      "4 ? 17000",
+      "5 ? 16000",
+      "6 ? 15000",
+      "7 ? 14000",
+      "8 ? 13000",
+      "9 ? 12000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_scramb3": {
+    "lines": [
+      "1 ? 10000",
+      "2 ? 10000",
+      "3 ? 10000",
+      "4 ? 10000",
+      "5 ? 10000",
+      "6 ? 10000",
+      "7 ? 10000",
+      "8 ? 10000",
+      "9 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_scrambles2": {
+    "lines": [
+      "1 ? 10000",
+      "2 ? 10000",
+      "3 ? 10000",
+      "4 ? 10000",
+      "5 ? 10000",
+      "6 ? 10000",
+      "7 ? 10000",
+      "8 ? 10000",
+      "9 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_simpsons2p3": {
+    "lines": [
+      "1 BAT 108",
+      "2 HOM 73",
+      "3 LIS 61",
+      "4 MAR 57",
+      "5 MAG 49",
+      "6 INC 41",
+      "7 SIM 37",
+      "8 MAT 33",
+      "9 FOX 20"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_simpsons4pe": {
+    "lines": [
+      "1 BAT 108",
+      "2 HOM 73",
+      "3 LIS 61",
+      "4 MAR 57",
+      "5 MAG 49",
+      "6 INC 41",
+      "7 SIM 37",
+      "8 MAT 33",
+      "9 FOX 20"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_skywolf3": {
+    "lines": [
+      "1 YOSHIKIKUN 50000",
+      "2 KANKUROU 40000",
+      "3 CHAPY HARA 30000",
+      "4 YAHICHI 20000",
+      "5 SUKESAN 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_slapfighb2": {
+    "lines": [
+      "1 BAT 30500",
+      "2 TEN 27020",
+      "3 YO 24700",
+      "4 KA 21010",
+      "5 YOK 18300",
+      "6 A 15220",
+      "7 RSK 12900",
+      "8 SEN 9140",
+      "9 BCH 6080"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_slapfighb3": {
+    "lines": [
+      "1 BAT 30500",
+      "2 TEN 27020",
+      "3 YO 24700",
+      "4 KA 21010",
+      "5 YOK 18300",
+      "6 A 15220",
+      "7 RSK 12900",
+      "8 SEN 9140",
+      "9 BCH 6080"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_sonson": {
+    "lines": [
+      "1 HERO 10000",
+      "2 HERO 10000",
+      "3 HERO 10000",
+      "4 HERO 10000",
+      "5 HERO 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_sonsonj": {
+    "lines": [
+      "1 HERO 10000",
+      "2 HERO 10000",
+      "3 HERO 10000",
+      "4 HERO 10000",
+      "5 HERO 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_spectar": {
+    "lines": [
+      "1 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_spectar1": {
+    "lines": [
+      "1 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_spectarrf": {
+    "lines": [
+      "1 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_swimmera": {
+    "lines": [
+      "1 TEH 10000",
+      "2 KAN 10000",
+      "3 TEH 10000",
+      "4 KAN 10000",
+      "5 TEH 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_swimmerb": {
+    "lines": [
+      "1 TEH 10000",
+      "2 KAN 10000",
+      "3 TEH 10000",
+      "4 KAN 10000",
+      "5 TEH 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_targ": {
+    "lines": [
+      "1 ? 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
+  },
+  "mame0287_zero2": {
+    "lines": [
+      "1 ABC 19500",
+      "2 DEF 17500",
+      "3 GHI 15500",
+      "4 JKL 13500",
+      "5 MNO 11500",
+      "6 PQR 9500",
+      "7 STU 7500",
+      "8 VWX 5500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-28"
   }
 }
