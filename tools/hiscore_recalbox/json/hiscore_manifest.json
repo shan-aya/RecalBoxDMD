@@ -25297,7 +25297,114 @@
     "27": "-",
     "28": "."
    }
-  }
+  },
+  "variants": [
+   {
+    "expected_size": 145,
+    "entries": [
+     {
+      "mode": "combined",
+      "start_offset": 0,
+      "count": 10,
+      "stride": 14,
+      "fields": [
+       {
+        "rel_offset": 0,
+        "kind": "int",
+        "id": "GENDER",
+        "size": 1,
+        "endian": "big",
+        "format": "binary"
+       },
+       {
+        "rel_offset": 1,
+        "kind": "int",
+        "id": "ZODIAC",
+        "size": 1,
+        "endian": "big",
+        "format": "binary"
+       },
+       {
+        "rel_offset": 2,
+        "kind": "text",
+        "id": "NAME",
+        "size": 3,
+        "charset": "nemesis",
+        "ascii_offset": 64
+       },
+       {
+        "rel_offset": 5,
+        "kind": "raw",
+        "id": "DOT",
+        "size": 5
+       },
+       {
+        "rel_offset": 10,
+        "kind": "int",
+        "id": "SCORE",
+        "size": 4,
+        "endian": "big",
+        "format": "bcd"
+       }
+      ]
+     }
+    ],
+    "top_score": null
+   },
+   {
+    "expected_size": 146,
+    "entries": [
+     {
+      "mode": "combined",
+      "start_offset": 1,
+      "count": 10,
+      "stride": 14,
+      "fields": [
+       {
+        "rel_offset": 0,
+        "kind": "int",
+        "id": "GENDER",
+        "size": 1,
+        "endian": "big",
+        "format": "binary"
+       },
+       {
+        "rel_offset": 1,
+        "kind": "int",
+        "id": "ZODIAC",
+        "size": 1,
+        "endian": "big",
+        "format": "binary"
+       },
+       {
+        "rel_offset": 2,
+        "kind": "text",
+        "id": "NAME",
+        "size": 3,
+        "charset": "nemesis",
+        "ascii_offset": 64
+       },
+       {
+        "rel_offset": 5,
+        "kind": "raw",
+        "id": "DOT",
+        "size": 5
+       },
+       {
+        "rel_offset": 10,
+        "kind": "int",
+        "id": "SCORE",
+        "size": 4,
+        "endian": "big",
+        "format": "bcd"
+       }
+      ]
+     }
+    ],
+    "top_score": null
+   }
+  ],
+  "source": "disposition relevee dans les .hi MAME 0287 / FBNeo le 2026-12-31"
  },
  "nemesisuk": {
   "alias_of": "nemesis"
@@ -29144,7 +29251,64 @@
   "alias_of": "arcadian"
  },
  "rapheroa": {
-  "alias_of": "arcadian"
+  "expected_size": 96,
+  "entries": [
+   {
+    "mode": "combined",
+    "start_offset": 1,
+    "count": 3,
+    "stride": 32,
+    "fields": [
+     {
+      "rel_offset": 0,
+      "kind": "int",
+      "id": "SCORE",
+      "size": 3,
+      "endian": "big",
+      "format": "bcd"
+     },
+     {
+      "rel_offset": 3,
+      "kind": "text",
+      "id": "NAME",
+      "size": 6,
+      "charset": "charconv",
+      "ascii_offset": -374,
+      "ascii_step": 4,
+      "mask": [
+       "000011111111111100000000000000000000000000000000",
+       "000000000000000000001111111111110000000000000000",
+       "000000000000000000000000000000000000111111111111"
+      ],
+      "unit": 16
+     },
+     {
+      "rel_offset": 9,
+      "kind": "raw",
+      "id": "UNKNOWN",
+      "size": 23
+     }
+    ]
+   }
+  ],
+  "top_score": null,
+  "charsets": {
+   "charconv": {
+    "356": " ",
+    "1716": "0",
+    "1720": "1",
+    "1724": "2",
+    "1728": "3",
+    "1732": "4",
+    "1736": "5",
+    "1740": "6",
+    "1744": "7",
+    "1748": "8",
+    "1752": "9",
+    "1868": "."
+   }
+  },
+  "source": "disposition relevee dans les .hi MAME 0287 / FBNeo le 2026-12-31"
  },
  "rastan": {
   "expected_size": 50,

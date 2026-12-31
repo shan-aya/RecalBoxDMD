@@ -2,7 +2,11 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v10
+# Version actuelle : v11
+#
+# v11 - 2026-12-31 - safe-modify - "variants" du manifeste : un jeu dont le .hi
+#   change de taille selon le coeur (nemesis/gradius : 145 octets MAME, 146
+#   FBNeo, 143 dans la description d'origine) est decode selon la taille.
 #
 # v10 - 2026-12-30 - safe-modify - Un .hi dont TOUS les scores sont a 0 (fichier
 #   vide ecrit par l'emulateur) n'affiche plus rien : il masquait la table
@@ -276,6 +280,17 @@ def resolve(manifest, rom, depth=0):
     return entry
 
 
+def pick_variant(entry, size):
+    """Entree a utiliser pour un .hi de `size` octets : l'entree elle-meme,
+    une de ses "variants" (v11), ou None si aucune taille ne correspond."""
+    if entry.get("expected_size") in (None, size):
+        return entry
+    for variant in entry.get("variants", []):
+        if variant.get("expected_size") == size:
+            return dict(entry, **variant)
+    return None
+
+
 def swap_bytes(raw, n):
     return b"".join(raw[i:i + n][::-1] for i in range(0, len(raw), n))
 
@@ -539,8 +554,8 @@ def main():
     except OSError:
         return
 
-    expected = entry.get("expected_size")
-    if expected is not None and len(data) != expected:
+    entry = pick_variant(entry, len(data))
+    if entry is None:
         return
 
     if entry.get("byte_swap"):

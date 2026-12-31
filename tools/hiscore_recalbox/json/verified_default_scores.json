@@ -50397,5 +50397,29 @@
     ],
     "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
     "date": "2026-12-30"
+  },
+  "mame0287_gradius": {
+    "lines": [
+      "1 HM 57300",
+      "2 ST 48530",
+      "3 KY 33300",
+      "4 KK 25700",
+      "5 KN 21500",
+      "6 MN 17700",
+      "7 KO 13200",
+      "8 MI 10000",
+      "9 TK 9500"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer), pas comparee a l ecran",
+    "date": "2026-12-31"
+  },
+  "mame0287_rapheroa": {
+    "lines": [
+      "1 RHP 18000",
+      "2 RHP 17000",
+      "3 RHP 16000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer), pas comparee a l ecran",
+    "date": "2026-12-31"
   }
 }
