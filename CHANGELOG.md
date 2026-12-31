@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-31 — Recalbox scripts bundle 34: Gradius, Nemesis and Raphero hi-scores
+
+- Gradius, Nemesis and Rapheroa scores never showed up on the DMD: they do now.
+- To get this, reinstall the Recalbox scripts (toolkit Mode 9), then restart the Recalbox.
+
 ## 2026-12-31 — Recalbox scripts bundle 32: 17 more hi-score tables
 
 - 17 more MAME games now show their factory score table instead of the placeholder, as long as no score has been saved on your Recalbox.

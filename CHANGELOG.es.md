@@ -8,6 +8,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-31 — Scripts Recalbox lote 34: récords de Gradius, Nemesis y Raphero
+
+- Las puntuaciones de Gradius, Nemesis y Rapheroa nunca aparecían en el DMD: ahora sí se muestran.
+- Para aprovecharlo, reinstala los scripts Recalbox (Modo 9 de la caja de herramientas) y reinicia la Recalbox.
+
 ## 2026-12-31 — Scripts Recalbox lote 32: 17 tablas de récords más
 
 - 17 juegos MAME más muestran ahora su tabla de puntuaciones de fábrica en lugar de la tabla de relleno, mientras no se haya guardado ninguna puntuación en tu Recalbox.
