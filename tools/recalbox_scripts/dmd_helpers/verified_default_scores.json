@@ -50168,5 +50168,234 @@
     ],
     "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
     "date": "2026-12-28"
+  },
+  "mame0287_mtlchamp1": {
+    "lines": [
+      "1 KAK 50000",
+      "2 HAN 40000",
+      "3 AKA 30000",
+      "4 TOM 20000",
+      "5 HIZ 10000",
+      "6 OGU 9000",
+      "7 MUR 8000",
+      "8 NAK 7000",
+      "9 SUG 6000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_mtlchampa": {
+    "lines": [
+      "1 KAK 50000",
+      "2 HAN 40000",
+      "3 AKA 30000",
+      "4 TOM 20000",
+      "5 HIZ 10000",
+      "6 OGU 9000",
+      "7 MUR 8000",
+      "8 NAK 7000",
+      "9 SUG 6000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_mtlchampj": {
+    "lines": [
+      "1 KAK 50000",
+      "2 HAN 40000",
+      "3 AKA 30000",
+      "4 TOM 20000",
+      "5 HIZ 10000",
+      "6 OGU 9000",
+      "7 MUR 8000",
+      "8 NAK 7000",
+      "9 SUG 6000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_mtlchampu": {
+    "lines": [
+      "1 KAK 50000",
+      "2 HAN 40000",
+      "3 AKA 30000",
+      "4 TOM 20000",
+      "5 HIZ 10000",
+      "6 OGU 9000",
+      "7 MUR 8000",
+      "8 NAK 7000",
+      "9 SUG 6000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_mtlchampu1": {
+    "lines": [
+      "1 KAK 50000",
+      "2 HAN 40000",
+      "3 AKA 30000",
+      "4 TOM 20000",
+      "5 HIZ 10000",
+      "6 OGU 9000",
+      "7 MUR 8000",
+      "8 NAK 7000",
+      "9 SUG 6000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_mtrap2": {
+    "lines": [
+      "1 LWH 49720",
+      "2 DJS 47340",
+      "3 VIC 44130",
+      "4 MRK 37830",
+      "5 HAI 25650"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_mtrap3": {
+    "lines": [
+      "1 LWH 49720",
+      "2 DJS 47340",
+      "3 VIC 44130",
+      "4 MRK 37830",
+      "5 HAI 25650"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_mtrap4": {
+    "lines": [
+      "1 LWH 49720",
+      "2 DJS 47340",
+      "3 VIC 44130",
+      "4 MRK 37830",
+      "5 HAI 25650"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_mtrapb2": {
+    "lines": [
+      "1 LWH 49720",
+      "2 DJS 47340",
+      "3 VIC 44130",
+      "4 MRK 37830",
+      "5 HAI 25650"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_mushisama": {
+    "lines": [
+      "1 YUI 10000000",
+      "2 SMS 10000000",
+      "3 NIY 9000000",
+      "4 WHI 8000000",
+      "5 FRT 8000000",
+      "6 MAO 7000000",
+      "7 NKS 6000000",
+      "8 ? 6000000",
+      "9 MTS 4000000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_pepper27": {
+    "lines": [
+      "1 LWH 19720",
+      "2 JDE 14340",
+      "3 MRK 10130",
+      "4 HAI 9830",
+      "5 AKG 7650"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_rtype2jc": {
+    "lines": [
+      "1 TARAKO 174500",
+      "2 AKIOO 168600",
+      "3 ? 159700",
+      "4 SIMISU 117900",
+      "5 ? 100500",
+      "6 ? 98900",
+      "7 AAA 92000",
+      "8 YT 80000",
+      "9 AAAAAAA 76000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_rtypeleoj": {
+    "lines": [
+      "1 HIRO 128400",
+      "2 SAKOS 110700",
+      "3 UWF 98600",
+      "4 KOUTA 84200",
+      "5 FUMIN 76300",
+      "6 TKO 64200",
+      "7 AIAI 56800"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_ryukendna": {
+    "lines": [
+      "1 YOROI 10000",
+      "2 KABUTO 10000",
+      "3 BUSHI 10000",
+      "4 NINPOU 10000",
+      "5 KATANA 10000",
+      "6 NINJA 10000",
+      "7 SASUKE 10000",
+      "8 SAIZOU 10000",
+      "9 HANZOU 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_shadowwa": {
+    "lines": [
+      "1 YOROI 10000",
+      "2 KABUTO 10000",
+      "3 BUSHI 10000",
+      "4 NINPOU 10000",
+      "5 KATANA 10000",
+      "6 NINJA 10000",
+      "7 SASUKE 10000",
+      "8 SAIZOU 10000",
+      "9 HANZOU 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_shangha3j": {
+    "lines": [
+      "1 ABC 10000",
+      "2 DEF 10000",
+      "3 GHI 10000",
+      "4 JKL 10000",
+      "5 MNO 10000",
+      "6 PQR 10000",
+      "7 STU 10000",
+      "8 VWX 10000",
+      "9 YZ 10000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
+  },
+  "mame0287_tekipakit": {
+    "lines": [
+      "1 ? 50000",
+      "2 ? 45000",
+      "3 ? 40000",
+      "4 ? 35000",
+      "5 ? 30000"
+    ],
+    "source": "table par defaut lue dans le .hi (recolte MAME 0287 sans jouer, octets de controle hiscore.dat verifies), pas comparee a l ecran",
+    "date": "2026-12-30"
   }
 }

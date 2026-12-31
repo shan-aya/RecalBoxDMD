@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-31 — Scripts Recalbox lot 33 : 17 tables de hi-score en plus
+
+- 17 jeux MAME de plus affichent maintenant leur table de scores d'origine au lieu du tableau factice, tant qu'aucun score n'a été enregistré sur ta Recalbox.
+- Pour en profiter, réinstalle les scripts Recalbox (Mode 9 de la boîte à outils) puis redémarre la Recalbox.
+
 ## 2026-12-30 — Scripts Recalbox lot 31 : hi-scores à zéro
 
 - Un jeu dont l'émulateur a enregistré une table vide n'affiche plus des lignes « ? 0 » : la table d'origine prend sa place quand elle est connue, sinon le tableau factice.
