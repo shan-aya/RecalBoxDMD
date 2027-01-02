@@ -4,6 +4,8 @@
 
 > Suivez ces vérifications **dans l'ordre**, de la plus rapide (30 secondes, sans rien démonter) à la plus rare. À chaque étape, si le problème disparaît, arrêtez-vous là. Les étapes 1 et 2 écartent les « fausses pannes » : un DMD qui fonctionne parfaitement mais qui est réglé, ou mis en pause, de façon à ne rien montrer.
 
+▶️ **Voir la vidéo** : <https://youtu.be/VLx3GX1Rp_M?t=19>
+
 ## 1 · Le DMD est-il vivant ?
 
 Ouvrez la **page web du DMD** (`http://` suivi de son adresse, voir le guide « La page Wi-Fi du DMD ») ou ouvrez le toolkit : onglet **Diagnostic**, qui cherche le DMD.

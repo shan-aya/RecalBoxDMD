@@ -4,6 +4,8 @@
 
 > Le **journal série** raconte ce que fait le DMD : version, cause du dernier redémarrage, Wi-Fi, carte SD, mémoire. C'est la pièce la plus utile pour le support. Ce guide explique comment l'obtenir **proprement**, et surtout **quel fichier** envoyer.
 
+▶️ **Voir la vidéo** : <https://youtu.be/VLx3GX1Rp_M?t=138>
+
 ## 1 · Avec le toolkit (ESP32 en USB)
 
 ![Le moniteur USB de l'onglet Diagnostic (adresse masquée)](img/capturer-log/fr/diag_usb_connecte.png)

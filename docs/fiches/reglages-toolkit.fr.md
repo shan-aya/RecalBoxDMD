@@ -4,6 +4,8 @@
 
 > L'onglet **Paramètres** du toolkit PC regroupe cinq réglages qui se font **une fois pour toutes** : la langue, l'apparence, la version de votre Recalbox, le seuil des systèmes « lents » et l'adresse du DMD. Ce guide les passe en revue, puis dit où regarder quand quelque chose ne va pas (onglets **Logs** et **Aide**). Les réglages du **DMD lui-même** se font dans sa page web (voir le guide « Page Réglages »).
 
+▶️ **Voir la vidéo** : <https://youtu.be/VBJUvlz94pY?t=89>
+
 *Captures faites avec le toolkit **253130 (stable)**.*
 
 ## 1 · L'onglet Paramètres

@@ -4,6 +4,8 @@
 
 > When your Recalbox goes to **sleep** (the screensaver), it can start **game demos** or play **game video clips**. This guide explains what the DMD shows during these sleeps, how to choose it, and how to add **game GIFs** during demos.
 
+▶️ **Watch the video**: <https://youtu.be/iW8qF9vjtqo?t=78>
+
 ## 1 · Before you start
 
 - The Recalbox scripts must be installed and up to date (**Mode 9** of the PC tool). They are what tell the DMD that the Recalbox is falling asleep, waking up, or starting a demo game.

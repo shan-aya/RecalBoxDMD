@@ -4,6 +4,8 @@
 
 > While a game is running, or while you browse your game lists, the DMD can alternate the **marquee** (the game's logo) with **panels**: **Hi-score**, **Game info**, **Description**, and, separately, **RetroAchievements** and the **Challenge**. One more option, **game GIFs**, only exists in the **ALPHA** firmware for now. Everything is set on the DMD's **Display** page. This guide goes through each setting.
 
+▶️ **Watch the video**: <https://youtu.be/iW8qF9vjtqo?t=25>
+
 ## 1 · Before you start
 
 - The Recalbox scripts must be installed **and up to date** (**Mode 9** of the PC tool, see the "Recalbox scripts" guide). **The Recalbox decides when to send** a panel: without the scripts, the check boxes do nothing.

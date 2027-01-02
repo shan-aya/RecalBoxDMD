@@ -4,6 +4,8 @@
 
 > Launch a **Visual Pinball (VPX)** table from Recalbox: the DMD shows the table's DMD image **live**. It behaves like a **ZeDMD-WiFi** display for VPX's DMDUtil plugin. During the table, the playlist and the Recalbox screens are suspended; when it ends, everything comes back by itself. Valid for the DMD on ESP32 and on Raspberry Pi.
 
+▶️ **Watch the video**: <https://youtu.be/iW8qF9vjtqo?t=95>
+
 ![A table on the DMD](img/pinball-vpx/en/01_table.gif)
 
 ## 1 · How it works

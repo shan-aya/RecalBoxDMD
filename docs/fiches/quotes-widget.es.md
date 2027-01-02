@@ -4,6 +4,8 @@
 
 > El widget **Citas** muestra una cita, un chiste, una adivinanza o una pregunta de quiz, con desplazamiento vertical, sacada de un **tema**. Un tema es un simple archivo de texto: una entrada por línea. Puede modificar los temas incluidos, crear otros, importarlos o restaurarlos.
 
+▶️ **Ver el vídeo**: <https://youtu.be/8vuWvD0OsEU?t=84>
+
 *Las capturas son de la versión **estable**.*
 
 ## 1 · Activar el widget

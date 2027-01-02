@@ -4,6 +4,8 @@
 
 > A restart has a **cause**, and the log tells it: voltage drop (brownout), firmware freeze, or a normal software restart. Capture a log **from startup**, then read the cause with the table below or with `/diag`.
 
+▶️ **Watch the video**: <https://youtu.be/dUsHbUhF978?t=122>
+
 ## 1 · Reading the cause
 
 ![The restart causes](img/reboots-boucle/en/01_causes.png)

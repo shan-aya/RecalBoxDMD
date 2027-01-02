@@ -4,6 +4,8 @@
 
 > Ha copiado `.raw565pack` (marquees animados) en la tarjeta, pero el DMD sigue mostrando la imagen fija. Casi siempre: el **índice no se ha reconstruido**, los archivos están **mal colocados**, o el DMD no se **reinició**.
 
+▶️ **Ver el vídeo**: <https://youtu.be/5nCNKx1bQX8?t=117>
+
 ## 1 · Las 3 causas habituales
 
 ![El Modo 6](img/images-fixes/es/01_mode6.png)

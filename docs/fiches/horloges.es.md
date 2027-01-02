@@ -4,6 +4,8 @@
 
 > El reloj es un **widget** del DMD, con **9 temas**: Tetris, Pac-Man, Space Invaders, Pong, Neon, Plasma, Vida, Estrellas y Lluvia. Se ajusta en dos páginas: **Reloj** (zona horaria, tema, sorteo) y **Colores del reloj** (colores de cada tema). Las dos muestran el resultado **en directo en el DMD** mientras lo modifica.
 
+▶️ **Ver el vídeo**: <https://youtu.be/8vuWvD0OsEU?t=18>
+
 *Las capturas son de la versión **estable**. Las imágenes « DMD » son grabaciones del simulador del firmware: en la pantalla real el aspecto es el mismo.*
 
 ## 1 · Dónde está el reloj

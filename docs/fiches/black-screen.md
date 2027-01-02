@@ -4,6 +4,8 @@
 
 > Follow these checks **in order**, from the quickest (30 seconds, nothing to dismantle) to the rarest. At each step, if the problem goes away, stop there. Steps 1 and 2 rule out “false failures”: a DMD that works perfectly but is set, or paused, so that it shows nothing.
 
+▶️ **Watch the video**: <https://youtu.be/dUsHbUhF978?t=21>
+
 ## 1 · Is the DMD alive?
 
 Open the **DMD web page** (`http://` followed by its address, see the guide “The DMD Wi-Fi page”) or open the toolkit: **Diagnostics** tab, which looks for the DMD.

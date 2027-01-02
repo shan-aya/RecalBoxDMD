@@ -4,6 +4,8 @@
 
 > You copied `.raw565pack` files (animated marquees) to the card, but the DMD still shows the still image. Almost always: the **index was not rebuilt**, the files are **badly arranged**, or the DMD did not **restart**.
 
+▶️ **Watch the video**: <https://youtu.be/dUsHbUhF978?t=122>
+
 ## 1 · The 3 usual causes
 
 ![Mode 6](img/images-fixes/en/01_mode6.png)

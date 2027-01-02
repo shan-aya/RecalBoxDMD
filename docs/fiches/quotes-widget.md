@@ -4,6 +4,8 @@
 
 > The **Quotes** widget shows a quote, a joke, a riddle or a quiz question, scrolling vertically, drawn from a **theme**. A theme is a simple text file: one entry per line. You can edit the supplied themes, create your own, import some, or restore them.
 
+▶️ **Watch the video**: <https://youtu.be/uxiKZuTZIgk?t=86>
+
 *Screenshots use the **stable** version.*
 
 ## 1 · Turn the widget on

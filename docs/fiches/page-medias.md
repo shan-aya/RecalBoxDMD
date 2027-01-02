@@ -4,6 +4,8 @@
 
 > Two ways to put your GIFs on the DMD: the **Media** web page for a few files from a browser, the **toolkit** for large volumes. The Media page also **deletes whole folders** from the SD card.
 
+▶️ **Watch the video**: <https://youtu.be/yqZJnccHoSc?t=60>
+
 *Screenshots from the **stable** version.*
 
 <a name="ch1"></a>

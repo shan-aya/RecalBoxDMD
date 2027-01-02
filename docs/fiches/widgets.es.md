@@ -4,6 +4,8 @@
 
 > Entre dos GIF, el DMD puede mostrar **widgets**: reloj, fecha, efemérides, cuenta atrás, tiempo, marcadores en directo, ambiente, citas e información de su Recalbox. Todo se ajusta en la página web **Widgets y Reloj**. Cada widget tiene un botón **Vista previa** para reproducirlo enseguida en el DMD. Esta guía recorre la página bloque por bloque y luego detalla las páginas que dependen de ella (Lugar, Eventos, Equipos, Programación).
 
+▶️ **Ver el vídeo**: <https://youtu.be/8vuWvD0OsEU?t=39>
+
 *Las capturas muestran el firmware **estable**. Ningún ajuste de esta página es exclusivo de la alfa. El título de la página sigue apareciendo en francés (« Widgets & Horloge ») en inglés y en español: es una etiqueta del firmware, no un error de las capturas.*
 
 ## 1 · El principio: un ciclo

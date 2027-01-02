@@ -4,6 +4,8 @@
 
 > Le widget **Citations** affiche une citation, une blague, une devinette ou une question de quiz, en défilement vertical, tirée d'un **thème**. Un thème est un simple fichier texte : une entrée par ligne. Vous pouvez modifier les thèmes fournis, en créer, en importer, ou les restaurer.
 
+▶️ **Voir la vidéo** : <https://youtu.be/9WRMJO24yyk?t=86>
+
 *Captures en version **stable**.*
 
 ## 1 · Activer le widget

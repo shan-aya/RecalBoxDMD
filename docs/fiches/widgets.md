@@ -4,6 +4,8 @@
 
 > Between two GIFs, the DMD can show **widgets**: clock, date, ephemeris, countdown, weather, live scores, ambience, quotes and info from your Recalbox. Everything is set on the **Widgets & Clock** web page. Each widget has a **Preview** button to play it on the DMD right away. This guide goes through the page block by block, then details the pages attached to it (Place, Events, Teams, Scheduling).
 
+▶️ **Watch the video**: <https://youtu.be/uxiKZuTZIgk?t=41>
+
 *Screenshots show the **stable** firmware. No setting on this page is alpha-only. The page title is still shown in French ("Widgets & Horloge") in English and Spanish: that is a firmware label, not a screenshot error.*
 
 ## 1 · The principle: a cycle

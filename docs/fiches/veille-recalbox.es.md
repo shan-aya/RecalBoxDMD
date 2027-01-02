@@ -4,6 +4,8 @@
 
 > Cuando su Recalbox pasa a **reposo** (el salvapantallas), puede lanzar **demos de juegos** o reproducir **clips de vídeo de juegos**. Esta guía explica qué muestra el DMD durante estos reposos, cómo elegirlo y cómo añadir **GIF del juego** durante las demos.
 
+▶️ **Ver el vídeo**: <https://youtu.be/DnQDkZfL2Ms?t=74>
+
 ## 1 · Antes de empezar
 
 - Los scripts de la Recalbox deben estar instalados y al día (**Modo 9** de la herramienta de PC). Son ellos los que avisan al DMD de que la Recalbox se duerme, se despierta o lanza un juego de demostración.

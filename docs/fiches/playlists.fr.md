@@ -4,6 +4,8 @@
 
 > Une **playlist** est la liste des GIF que le DMD joue en veille. Vous pouvez la composer de deux façons : dans le **toolkit PC** (recommandé pour les gros dossiers) ou directement dans la **page web Playlist** du DMD. La page web sert aussi à choisir la playlist active, l'ordre de lecture et les **playlists saisonnières** (Noël, Halloween…).
 
+▶️ **Voir la vidéo** : <https://youtu.be/QEZwH_poia8?t=77>
+
 *Captures de la page web en version **stable**.*
 
 <a name="ch1"></a>

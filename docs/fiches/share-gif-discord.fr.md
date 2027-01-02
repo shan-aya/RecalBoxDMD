@@ -4,6 +4,8 @@
 
 > Envoyez votre GIF au bot Discord : il le convertit en 128×32, vous choisissez la version que vous préférez, l'équipe la vérifie, puis le bot la publie dans le forum et l'ajoute à la **collection communautaire**. Personne d'autre ne voit votre GIF avant l'accord du staff.
 
+▶️ **Voir la vidéo** : <https://youtu.be/cmSuyKYQ2CQ?t=144>
+
 <a name="ch1"></a>
 
 ## 1 · Envoyer un GIF, pas à pas

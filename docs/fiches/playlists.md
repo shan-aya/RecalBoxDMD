@@ -4,6 +4,8 @@
 
 > A **playlist** is the list of GIFs the DMD plays in standby. You can build it in two ways: in the **PC toolkit** (recommended for big folders) or directly in the DMD's **Playlist web page**. The web page also lets you choose the active playlist, the play order and the **seasonal playlists** (Christmas, Halloween…).
 
+▶️ **Watch the video**: <https://youtu.be/yqZJnccHoSc?t=77>
+
 *Web page screenshots from the **stable** version.*
 
 <a name="ch1"></a>

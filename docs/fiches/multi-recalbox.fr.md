@@ -4,6 +4,8 @@
 
 > Un seul DMD peut connaître **jusqu'à 4 Recalbox** et basculer tout seul sur celle qui répond ; plusieurs DMD peuvent suivre la **même** Recalbox, par exemple un ESP32 et un Raspberry Pi en même temps. Tout se règle sur la page web **Wi-Fi**, bloc **MQTT/UDP**.
 
+▶️ **Voir la vidéo** : <https://youtu.be/FzdHW02J6tI?t=116>
+
 *Captures en version **stable**. Les adresses sont des valeurs factices.*
 
 ## 1 · Plusieurs Recalbox, un seul DMD

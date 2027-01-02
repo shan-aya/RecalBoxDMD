@@ -4,6 +4,8 @@
 
 > Dos formas de poner sus GIF en el DMD: la página web **Medios** para unos pocos archivos desde un navegador, el **toolkit** para grandes volúmenes. La página Medios sirve también para **borrar carpetas** enteras de la tarjeta SD.
 
+▶️ **Ver el vídeo**: <https://youtu.be/cDK3jHI1laY?t=61>
+
 *Capturas de la versión **stable**.*
 
 <a name="ch1"></a>

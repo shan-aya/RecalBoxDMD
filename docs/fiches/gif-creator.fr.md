@@ -4,6 +4,8 @@
 
 > **DMD GIF Creator** (Windows, gratuit, sans installation) transforme images, logos, vidéos, GIF existants et textes en GIF **128×32** lisibles sur le DMD. Il note lui-même la lisibilité de chaque résultat et traite des dossiers entiers. Ce guide fait le tour des **8 onglets**. La notice complète (FR/EN/ES) est dans le dépôt du projet.
 
+▶️ **Voir la vidéo** : <https://youtu.be/QEZwH_poia8?t=28>
+
 *Captures faites avec la version **3.2.8** (fenêtre en thème sombre, interface en français), avec des logos d'exemple fabriqués pour l'occasion. Une exception : la fenêtre « Revoir » (§ 3) n'a pas pu être recapturée, elle est décrite d'après la notice.*
 
 En bas à gauche de la fenêtre, sous le bouton **Quitter**, vous trouvez le logo de l'auteur, un lien **☕ Payez-moi un café** et un lien **Rejoindre le Discord**. En bas, une **barre d'état** (« Prêt », « 2 images | 0 manuelles »…) et une **barre de progression** pendant les traitements.

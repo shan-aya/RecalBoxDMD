@@ -4,6 +4,8 @@
 
 > To know how many DMDs are running and on which versions, each DMD can send a very short **anonymous signal**. This guide says exactly what is sent, when, and how to turn it off.
 
+▶️ **Watch the video**: <https://youtu.be/hFFyOSV0ZAo?t=19>
+
 ## 1 · What is sent
 
 Four pieces of information, nothing else:

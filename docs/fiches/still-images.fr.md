@@ -4,6 +4,8 @@
 
 > Vous avez copié des `.raw565pack` (marquees animés) sur la carte, mais le DMD affiche toujours l'image fixe. Presque toujours : l'**index n'a pas été reconstruit**, les fichiers sont **mal rangés**, ou le DMD n'a pas **redémarré**.
 
+▶️ **Voir la vidéo** : <https://youtu.be/VLx3GX1Rp_M?t=117>
+
 ## 1 · Les 3 causes habituelles
 
 ![Le Mode 6](img/images-fixes/fr/01_mode6.png)

@@ -4,6 +4,8 @@
 
 > Un redémarrage a une **cause**, et le journal la dit : chute de tension (brownout), gel du firmware, ou redémarrage logiciel normal. Capturez un journal **depuis le démarrage**, puis lisez la cause avec le tableau ci-dessous ou avec `/diag`.
 
+▶️ **Voir la vidéo** : <https://youtu.be/VLx3GX1Rp_M?t=117>
+
 ## 1 · Lire la cause
 
 ![Les causes de redémarrage](img/reboots-boucle/fr/01_causes.png)

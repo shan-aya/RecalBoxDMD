@@ -4,6 +4,8 @@
 
 > All the DMD's settings are stored in a single text file, **`config.ini`**, at the root of the microSD card. It is commented line by line. This guide explains its structure, each group of settings, what to edit by hand and what to leave alone. (Valid for ESP32 stable firmware 4.45; for the Pi, see the end of the guide.)
 
+▶️ **Watch the video**: <https://youtu.be/hFFyOSV0ZAo?t=111>
+
 > Most settings are much easier to change from the DMD's web page (guides “Settings page”, “Wi-Fi page”, “Widgets”…). The file is mostly for **troubleshooting**, for **copying a configuration** from one DMD to another, and for a few settings that have no box on the web page.
 
 *The screenshots of the file are in French: the comments of `config.ini` are written in French by the firmware, in every language.*

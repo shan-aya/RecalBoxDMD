@@ -4,6 +4,8 @@
 
 > Desde la pestaña **Diagnóstico** del toolkit, **Solicitud de soporte** hace que el bot cree su publicación de soporte, con sus versiones (firmware, toolkit, Recalbox) ya adjuntas. Le envía el enlace por mensaje privado. **La publicación es pública**; el informe completo (registros) queda reservado al equipo.
 
+▶️ **Ver el vídeo**: <https://youtu.be/5nCNKx1bQX8?t=138>
+
 ## 1 · Emparejar el toolkit (una sola vez)
 
 ![El bloque Discord y el botón Solicitud de soporte, en la parte inferior de la pestaña Diagnóstico](img/demande-support/es/diag_toolkit.png)

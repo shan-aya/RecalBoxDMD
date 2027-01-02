@@ -4,6 +4,8 @@
 
 > Depuis l'onglet **Diagnostic** du toolkit, **Demande de support** fait créer votre post de support par le bot, avec vos versions (firmware, toolkit, Recalbox) déjà jointes. Il vous envoie le lien en message privé. **Le post est public** ; le rapport complet (journaux) reste réservé à l'équipe.
 
+▶️ **Voir la vidéo** : <https://youtu.be/VLx3GX1Rp_M?t=138>
+
 ## 1 · Appairer le toolkit (une seule fois)
 
 ![Le bloc Discord et le bouton Demande de support, en bas de l'onglet Diagnostic](img/demande-support/fr/diag_toolkit.png)

@@ -4,6 +4,8 @@
 
 > Pour savoir combien de DMD tournent et sur quelles versions, chaque DMD peut envoyer un **signal anonyme** très court. Ce guide dit exactement ce qui part, quand, et comment le couper.
 
+▶️ **Voir la vidéo** : <https://youtu.be/VBJUvlz94pY?t=18>
+
 ## 1 · Ce qui est envoyé
 
 Quatre informations, rien d'autre :

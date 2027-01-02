@@ -4,6 +4,8 @@
 
 > The **Settings** tab of the PC toolkit gathers five settings you make **once and for all**: the language, the look, your Recalbox version, the “slow systems” threshold and the DMD's address. This guide goes through them, then says where to look when something is wrong (the **Logs** and **Help** tabs). Settings of the **DMD itself** are made on its web page (see the guide “Settings page”).
 
+▶️ **Watch the video**: <https://youtu.be/hFFyOSV0ZAo?t=91>
+
 *Screenshots taken with toolkit **253130 (stable)**.*
 
 ## 1 · The Settings tab

@@ -4,6 +4,8 @@
 
 > El cable USB solo sirve para el **primer** flasheo (y como último recurso). Después, el DMD se actualiza **solo por Wi-Fi**: descarga él mismo la nueva versión desde GitHub. Puede iniciarlo desde la **página web del DMD** o desde el **toolkit de PC**. En todos los casos: **no corte nunca la alimentación** durante la operación.
 
+▶️ **Ver el vídeo**: <https://youtu.be/a67crZAiOVI?t=45>
+
 *Capturas hechas con el toolkit **253130 (estable)** y un DMD ESP32 real con el firmware estable 4.45.*
 
 ## 1 · Qué hace la actualización

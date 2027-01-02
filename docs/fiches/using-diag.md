@@ -4,6 +4,8 @@
 
 > Type `/diag` and attach your **serial log**: the bot **analyses it right away** and sorts what it finds: 🔴 serious, 🟠 to watch, 🟢 normal, ℹ️ information. Nothing is **stored**: the file is read in memory then forgotten, and IP and MAC addresses are never copied into the answer.
 
+▶️ **Watch the video**: <https://youtu.be/dUsHbUhF978?t=141>
+
 ## 1 · Running an analysis
 
 1. Capture the log (guide “Capturing the DMD log”): toolkit → **Diagnostics** → **USB (serial)** → **Connect**, then **Reboot the board** if the problem happens at startup.

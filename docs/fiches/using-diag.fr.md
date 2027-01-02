@@ -4,6 +4,8 @@
 
 > Tapez `/diag` et joignez votre **journal série** : le bot l'**analyse tout de suite** et classe ce qu'il trouve : 🔴 grave, 🟠 à surveiller, 🟢 normal, ℹ️ information. Rien n'est **stocké** : le fichier est lu en mémoire puis oublié, et les adresses IP et MAC ne sont jamais recopiées dans la réponse.
 
+▶️ **Voir la vidéo** : <https://youtu.be/VLx3GX1Rp_M?t=138>
+
 ## 1 · Faire une analyse
 
 1. Capturez le journal (guide « Capturer le journal du DMD ») : toolkit → **Diagnostic** → **USB (série)** → **Connecter**, puis **Redémarrer la carte** si le problème a lieu au démarrage.

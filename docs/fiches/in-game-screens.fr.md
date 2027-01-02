@@ -4,6 +4,8 @@
 
 > Pendant qu'un jeu tourne, ou quand vous parcourez vos listes de jeux, le DMD peut alterner le **marquee** (le logo du jeu) avec des **panneaux** : **Hi-score**, **Infos jeu**, **Description**, et en plus, à part, les **succès RetroAchievements** et le **Challenge**. Une option supplémentaire, les **GIFs du jeu**, n'existe pour l'instant que dans la version **ALPHA** du firmware. Tout se règle sur la page **Affichage** du DMD. Ce guide passe chaque réglage en revue.
 
+▶️ **Voir la vidéo** : <https://youtu.be/FzdHW02J6tI?t=23>
+
 ## 1 · Avant de commencer
 
 - Les scripts Recalbox doivent être installés **et à jour** (**Mode 9** de l'outil PC, voir le guide « Scripts Recalbox »). C'est **la Recalbox qui décide quand envoyer** un panneau : sans les scripts, les cases ne servent à rien.

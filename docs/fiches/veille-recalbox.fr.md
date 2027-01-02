@@ -4,6 +4,8 @@
 
 > Quand votre Recalbox passe en **veille** (l'économiseur d'écran), elle peut lancer des **démos de jeux** ou lire des **clips vidéo de jeux**. Ce guide explique ce que le DMD affiche pendant ces veilles, comment le choisir, et comment ajouter des **GIFs du jeu** pendant les démos.
 
+▶️ **Voir la vidéo** : <https://youtu.be/FzdHW02J6tI?t=74>
+
 ## 1 · Avant de commencer
 
 - Les scripts Recalbox doivent être installés et à jour (**Mode 9** de l'outil PC). C'est eux qui préviennent le DMD que la Recalbox s'endort, se réveille, ou lance un jeu de démonstration.

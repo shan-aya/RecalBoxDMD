@@ -4,6 +4,8 @@
 
 > Siga estas comprobaciones **en orden**, de la más rápida (30 segundos, sin desmontar nada) a la más rara. En cada paso, si el problema desaparece, deténgase ahí. Los pasos 1 y 2 descartan las «falsas averías»: un DMD que funciona perfectamente pero está configurado, o en pausa, de modo que no muestra nada.
 
+▶️ **Ver el vídeo**: <https://youtu.be/5nCNKx1bQX8?t=18>
+
 ## 1 · ¿Está vivo el DMD?
 
 Abra la **página web del DMD** (`http://` seguido de su dirección, vea la guía «La página Wi-Fi del DMD») o abra el toolkit: pestaña **Diagnóstico**, que busca el DMD.

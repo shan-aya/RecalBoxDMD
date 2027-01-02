@@ -4,6 +4,8 @@
 
 > Un reinicio tiene una **causa**, y el registro la dice: caída de tensión (brownout), bloqueo del firmware o reinicio de software normal. Capture un registro **desde el arranque** y después lea la causa con la tabla de abajo o con `/diag`.
 
+▶️ **Ver el vídeo**: <https://youtu.be/5nCNKx1bQX8?t=117>
+
 ## 1 · Leer la causa
 
 ![Las causas de reinicio](img/reboots-boucle/es/01_causes.png)

@@ -4,6 +4,8 @@
 
 > Entre deux GIF, le DMD peut afficher des **widgets** : horloge, date, éphéméride, compte à rebours, météo, scores en direct, ambiances, citations et infos de votre Recalbox. Tout se règle sur la page web **Widgets & Horloge**. Chaque widget a un bouton **Aperçu** pour le jouer tout de suite sur le DMD. Ce guide passe la page en revue, bloc par bloc, puis détaille les pages qui s'y rattachent (Lieu, Événements, Équipes, Planification).
 
+▶️ **Voir la vidéo** : <https://youtu.be/9WRMJO24yyk?t=40>
+
 *Les captures montrent la version **stable** du firmware. Aucun réglage de cette page n'est réservé à l'alpha.*
 
 ## 1 · Le principe : un cycle

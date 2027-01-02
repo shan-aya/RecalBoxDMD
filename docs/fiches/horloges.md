@@ -4,6 +4,8 @@
 
 > The clock is a **widget** of the DMD, with **9 themes**: Tetris, Pac-Man, Space Invaders, Pong, Neon, Plasma, Life, Stars and Rain. It is set on two pages: **Clock** (time zone, theme, random draw) and **Clock colors** (colors of each theme). Both show the result **live on the DMD** while you change it.
 
+▶️ **Watch the video**: <https://youtu.be/uxiKZuTZIgk?t=20>
+
 *Screenshots use the **stable** version. The "DMD" images are recordings of the firmware simulator: on a real screen the look is the same.*
 
 ## 1 · Where to find the clock

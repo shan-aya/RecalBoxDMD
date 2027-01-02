@@ -4,6 +4,8 @@
 
 > La pestaña **Configuración** del toolkit de PC reúne cinco ajustes que se hacen **una vez por todas**: el idioma, el aspecto, la versión de su Recalbox, el umbral de los sistemas «lentos» y la dirección del DMD. Esta guía los repasa y después indica dónde mirar cuando algo va mal (pestañas **Logs** y **Ayuda**). Los ajustes del **propio DMD** se hacen en su página web (vea la guía «Página Ajustes»).
 
+▶️ **Ver el vídeo**: <https://youtu.be/a67crZAiOVI?t=90>
+
 *Capturas hechas con el toolkit **253130 (estable)**.*
 
 ## 1 · La pestaña Configuración

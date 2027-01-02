@@ -4,6 +4,8 @@
 
 > Escriba `/diag` y adjunte su **registro serie**: el bot lo **analiza enseguida** y clasifica lo que encuentra: 🔴 grave, 🟠 a vigilar, 🟢 normal, ℹ️ información. No se **almacena** nada: el archivo se lee en memoria y se olvida, y las direcciones IP y MAC nunca se copian en la respuesta.
 
+▶️ **Ver el vídeo**: <https://youtu.be/5nCNKx1bQX8?t=138>
+
 ## 1 · Hacer un análisis
 
 1. Capture el registro (guía «Capturar el registro del DMD»): toolkit → **Diagnóstico** → **USB (serie)** → **Conectar** y después **Reiniciar la placa** si el problema ocurre al arrancar.

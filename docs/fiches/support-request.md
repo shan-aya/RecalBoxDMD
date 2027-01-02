@@ -4,6 +4,8 @@
 
 > From the toolkit's **Diagnostics** tab, **Support request** has the bot create your support post, with your versions (firmware, toolkit, Recalbox) already attached. It sends you the link in a private message. **The post is public**; the full report (logs) stays reserved for the team.
 
+▶️ **Watch the video**: <https://youtu.be/dUsHbUhF978?t=141>
+
 ## 1 · Pairing the toolkit (once)
 
 ![The Discord block and the Support request button, at the bottom of the Diagnostics tab](img/demande-support/en/diag_toolkit.png)

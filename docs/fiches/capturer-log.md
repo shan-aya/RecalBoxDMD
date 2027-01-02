@@ -4,6 +4,8 @@
 
 > The **serial log** tells what the DMD is doing: version, cause of the last restart, Wi-Fi, SD card, memory. It is the most useful item for support. This guide explains how to get it **cleanly**, and above all **which file** to send.
 
+▶️ **Watch the video**: <https://youtu.be/dUsHbUhF978?t=141>
+
 ## 1 · With the toolkit (ESP32 over USB)
 
 ![The USB monitor of the Diagnostics tab (address masked)](img/capturer-log/en/diag_usb_connecte.png)

@@ -4,6 +4,8 @@
 
 > Para saber cuántos DMD están funcionando y con qué versiones, cada DMD puede enviar una **señal anónima** muy breve. Esta guía dice exactamente qué se envía, cuándo y cómo desactivarlo.
 
+▶️ **Ver el vídeo**: <https://youtu.be/a67crZAiOVI?t=19>
+
 ## 1 · Qué se envía
 
 Cuatro datos, nada más:

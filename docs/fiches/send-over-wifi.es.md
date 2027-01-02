@@ -4,6 +4,8 @@
 
 > Varias herramientas del toolkit pueden **enviar su contenido al DMD por Wi-Fi**, sin sacar la tarjeta microSD: imagen de reserva, animaciones de arranque, logos, actualización del firmware… Pero **no todo es posible en todas partes**: depende del dispositivo (ESP32 o Raspberry Pi), de la **versión del firmware o del demonio** del DMD y, para una función, del **canal alfa**. Esta guía dice, herramienta por herramienta, qué se envía por Wi-Fi y qué hace falta.
 
+▶️ **Ver el vídeo**: <https://youtu.be/a67crZAiOVI?t=74>
+
 *Capturas hechas con el toolkit **253130 (estable)**. Las versiones citadas proceden de la ayuda del toolkit y de sus mensajes; el **destino** (indicador ámbar ESP32 / verde Raspberry Pi) debe ser el correcto.*
 
 ## 1 · La tabla de conjunto

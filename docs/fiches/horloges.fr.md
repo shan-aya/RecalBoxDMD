@@ -4,6 +4,8 @@
 
 > L'horloge est un **widget** du DMD, avec **9 thèmes** : Tetris, Pac-Man, Space Invaders, Pong, Neon, Plasma, Vie, Étoiles, Pluie. Elle se règle sur deux pages : **Horloge** (fuseau, thème, tirage) et **Couleurs des horloges** (couleurs de chaque thème). Les deux affichent le résultat **en direct sur le DMD** pendant que vous les modifiez.
 
+▶️ **Voir la vidéo** : <https://youtu.be/9WRMJO24yyk?t=19>
+
 *Captures en version **stable**. Les images « DMD » sont des enregistrements du simulateur du firmware : à l'écran réel, l'aspect est le même.*
 
 ## 1 · Où se trouve l'horloge

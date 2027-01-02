@@ -4,6 +4,8 @@
 
 > La page **Diagnostic** montre en direct la qualité du Wi-Fi du DMD et de sa liaison avec la Recalbox, une mesure par seconde. Les mêmes chiffres s'affichent sur la dalle du DMD. Elle sert à savoir si un problème de logos ou de scores en retard vient du **Wi-Fi**, de la **Recalbox** ou du **réseau**, et à générer un **rapport** à joindre à une demande d'assistance.
 
+▶️ **Voir la vidéo** : <https://youtu.be/VLx3GX1Rp_M?t=71>
+
 *Captures en version **stable**. L'adresse et la borne visibles sont des valeurs factices.*
 
 <a name="ch1"></a>

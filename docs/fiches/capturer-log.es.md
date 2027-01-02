@@ -4,6 +4,8 @@
 
 > El **registro serie** cuenta lo que hace el DMD: versión, causa del último reinicio, Wi-Fi, tarjeta SD, memoria. Es la pieza más útil para el soporte. Esta guía explica cómo obtenerlo **limpiamente** y, sobre todo, **qué archivo** enviar.
 
+▶️ **Ver el vídeo**: <https://youtu.be/5nCNKx1bQX8?t=138>
+
 ## 1 · Con el toolkit (ESP32 por USB)
 
 ![El monitor USB de la pestaña Diagnóstico (dirección oculta)](img/capturer-log/es/diag_usb_connecte.png)
