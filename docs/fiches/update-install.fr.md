@@ -20,8 +20,8 @@ Si le DMD n'est pas encore installé, suivez plutôt la fiche « Installation gu
 
 ## 3 · Ouvrir l'outil
 
-1. Lancez la boîte à outils, onglet **Installation**.  
-2. Sous le gros bouton vert, cliquez sur le cadre **Mettre à jour mon installation**.
+1. Lancez la boîte à outils, onglet **Installation**, et choisissez **Avec une Recalbox** (sans Recalbox, le cadre n'apparaît pas : il n'y a pas de consoles à ajouter).  
+2. Dans le cadre **Déjà installé ?**, sous les deux cartes de situation, cliquez sur **Mettre à jour mon installation**.
 
 ## 4 · Les quatre étapes
 
@@ -52,10 +52,10 @@ Pour une **nouvelle** console, l'outil complète aussi les images par défaut et
 
 ## 8 · Retirer une console, ou nettoyer les caches
 
-Dans la liste des modes, catégorie **CACHES** :  
+Dans l'onglet **Avancé**, catégorie **Caches de la carte** :  
 • **Mode 22 : Retirer une console.** Elle disparaît des caches (mis à jour, jamais refaits) ; si vous le demandez, son dossier d'images est aussi supprimé, et c'est **définitif**. Les autres consoles ne sont pas touchées.  
 • **Mode 23 : Nettoyage des caches.** Remet les caches en accord avec ce qui est réellement sur la carte ou le Pi (par exemple après avoir ajouté ou supprimé une console à la main). L'analyse ne modifie rien ; la correction garde les anciens caches en `.bak`.  
-Dans les deux cas : choisissez la cible, **Lire la cible**, et vous pouvez d'abord lancer une **Simulation**. Pour **ajouter** une console, utilisez « Mettre à jour mon installation ».
+Dans les deux cas : choisissez la cible, **Lire la cible** (mode 22) ou **Analyser** (mode 23), et vous pouvez d'abord lancer une **Simulation** (mode 22). Pour **ajouter** une console, utilisez « Mettre à jour mon installation ».
 
 ## 9 · En cas de problème
 

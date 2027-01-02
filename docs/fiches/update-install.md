@@ -20,8 +20,8 @@ If the DMD is not installed yet, follow the “Guided installation” sheet inst
 
 ## 3 · Opening the tool
 
-1. Start the toolkit, **Installation** tab.  
-2. Under the big green button, click the **Update my installation** frame.
+1. Start the toolkit, **Installation** tab, and choose **With a Recalbox** (without a Recalbox the frame does not appear: there are no systems to add).  
+2. In the **Already installed?** frame, under the two situation cards, click **Update my installation**.
 
 ## 4 · The four steps
 
@@ -52,10 +52,10 @@ For a **new** system, the tool also completes the missing default images and the
 
 ## 8 · Removing a system, or cleaning the caches
 
-In the modes list, **CACHES** category:  
+In the **Advanced** tab, **Card caches** category:  
 • **Mode 22: Remove a system.** It disappears from the caches (updated, never rebuilt); if you ask, its image folder is deleted too, and that is **permanent**. Other systems are not touched.  
 • **Mode 23: Cache cleanup.** Brings the caches back in line with what is really on the card or Pi (for example after adding or deleting a system by hand). The analysis changes nothing; the fix keeps the old caches as `.bak`.  
-In both cases: pick the target, **Read the target**, and you can run a **Simulation** first. To **add** a system, use “Update my installation”.
+In both cases: pick the target, **Read the target** (mode 22) or **Analyse** (mode 23), and you can run a **Simulation** first (mode 22). To **add** a system, use “Update my installation”.
 
 ## 9 · If something goes wrong
 

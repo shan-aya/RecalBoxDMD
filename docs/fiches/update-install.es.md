@@ -20,8 +20,8 @@ Si el DMD aún no está instalado, siga mejor la ficha «Instalación guiada».
 
 ## 3 · Abrir la herramienta
 
-1. Abra el toolkit, pestaña **Instalación**.  
-2. Bajo el gran botón verde, pulse el recuadro **Actualizar mi instalación**.
+1. Abra el toolkit, pestaña **Instalación**, y elija **Con una Recalbox** (sin Recalbox el recuadro no aparece: no hay consolas que añadir).  
+2. En el recuadro **¿Ya instalado?**, bajo las dos tarjetas de situación, pulse **Actualizar mi instalación**.
 
 ## 4 · Los cuatro pasos
 
@@ -52,10 +52,10 @@ Para una consola **nueva**, la herramienta completa también las imágenes por d
 
 ## 8 · Quitar una consola o limpiar las cachés
 
-En la lista de modos, categoría **CACHES**:  
+En la pestaña **Avanzado**, categoría **Cachés de la tarjeta**:  
 • **Modo 22: Quitar una consola.** Desaparece de las cachés (actualizadas, nunca rehechas); si lo pide, su carpeta de imágenes también se borra, y es **definitivo**. Las demás consolas no se tocan.  
 • **Modo 23: Limpieza de las cachés.** Pone las cachés de acuerdo con lo que hay realmente en la tarjeta o en la Pi (por ejemplo tras añadir o borrar una consola a mano). El análisis no cambia nada; la corrección guarda las cachés antiguas como `.bak`.  
-En ambos casos: elija el destino, **Leer el destino**, y puede lanzar antes una **Simulación**. Para **añadir** una consola, use «Actualizar mi instalación».
+En ambos casos: elija el destino, **Leer el destino** (modo 22) o **Analizar** (modo 23), y puede lanzar antes una **Simulación** (modo 22). Para **añadir** una consola, use «Actualizar mi instalación».
 
 ## 9 · Si algo falla
 
