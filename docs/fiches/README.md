@@ -69,3 +69,11 @@ Une fiche par fonction, écrite pour l'utilisateur, avec captures. Le bot Discor
 - **43.** 🧾 Capturer le journal (log) du DMD — [FR](capturer-log.fr.md) · [EN](capturer-log.md) · [ES](capturer-log.es.md)
 - **44.** 🩺 Utiliser /diag : faire analyser un log — [FR](using-diag.fr.md) · [EN](using-diag.md) · [ES](using-diag.es.md)
 - **45.** 🆘 Demande de support depuis le toolkit — [FR](support-request.fr.md) · [EN](support-request.md) · [ES](support-request.es.md)
+
+## H · Le Discord et le bot / The Discord and the bot / El Discord y el bot
+
+- **46.** 🧭 Le Discord RecalboxDMD : quel salon pour quoi ? — [FR](discord-channels.fr.md) · [EN](discord-channels.md) · [ES](discord-channels.es.md)
+- **47.** 🤖 Poser une question au bot (mention, /fiche, /faq, /tuto…) — [FR](ask-the-bot.fr.md) · [EN](ask-the-bot.md) · [ES](ask-the-bot.es.md)
+- **48.** 🆘 Demander de l'aide : bien poster dans le forum support — [FR](ask-for-help.fr.md) · [EN](ask-for-help.md) · [ES](ask-for-help.es.md)
+- **49.** 🎞️ Partager ses créations : GIF, citations, collection — [FR](share-creations.fr.md) · [EN](share-creations.md) · [ES](share-creations.es.md)
+- **50.** 🧪 Tester les nouveautés (alpha) : /alpha, /alphatest, /alphaprogress — [FR](alpha-testing.fr.md) · [EN](alpha-testing.md) · [ES](alpha-testing.es.md)
