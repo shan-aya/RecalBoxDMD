@@ -56,6 +56,7 @@ Une fiche par fonction, écrite pour l'utilisateur, avec captures. Le bot Discor
 - **33.** 📄 config.ini : les réglages sur la carte SD — [FR](config-ini.fr.md) · [EN](config-ini.md) · [ES](config-ini.es.md)
 - **34.** 📊 Le recensement anonyme des DMD — [FR](recensement.fr.md) · [EN](recensement.md) · [ES](recensement.es.md)
 - **35.** 🔌 Sous le capot : les liaisons UDP et ZeDMD-WiFi — [FR](udp-zedmd.fr.md) · [EN](udp-zedmd.md) · [ES](udp-zedmd.es.md)
+- **51.** 🔄 Ajouter de nouvelles consoles sans tout réinstaller — [FR](update-install.fr.md) · [EN](update-install.md) · [ES](update-install.es.md)
 
 ## G · Dépanner / Troubleshooting / Solución de problemas
 
